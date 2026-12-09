@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arshad Muhammed Hashim</title>
+<meta name="claude:search" content="Personal portfolio of a Java developer, laid out as chapters of a case dossier: subject, case files, projects with live demos and source links, toolkit, work record and a pull-to-hire contact toy. Black, paper and signal-yellow editorial design with bold condensed type. Also known as a developer resume site or CV page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  editorial "portfolio in five chapters", after the user's reference reel
+   IDEA   a case dossier: cover with a torch to find the subject, then chapters, ending in a pull-to-hire toy
+   PICTURE torch-lit cutout on a yellow block; stacked toolkit type; hand pulling a HIRE ME pill on strings
+   COLOUR ink #0e0e0d, paper #efede6, signal yellow #f5d10a, red #e5322d (fixed palette, one visual world)
+   TYPE   Anton display + Instrument Serif italic + Inter text + JetBrains Mono labels
+   LAYOUT desktop: name bottom-left overlapping the portrait right; phone: label, portrait, name, then chapters */
+:root{color-scheme:dark;--ink:#0e0e0d;--ink2:#181816;--paper:#efede6;--yel:#f5d10a;--red:#e5322d;--mute:#8d8a81;--line:rgba(255,255,255,.14);--lineD:rgba(14,14,13,.16)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--ink);color:var(--paper);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.anton{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:-.01em;line-height:.92}
+.serif{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.01em;text-transform:none}
+.paper{background:var(--paper);color:var(--ink)}
+.yel{background:var(--yel);color:var(--ink)}
+section{padding:clamp(72px,9vw,128px) 0}
+
+/* nav */
+nav{position:fixed;inset:0 0 auto;z-index:50;background:rgba(14,14,13,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;height:56px}
+.logo{font-family:Anton,sans-serif;font-size:20px;text-decoration:none;letter-spacing:.02em;flex:none}
+.logo b{color:var(--red);font-weight:400}
+.chap{display:flex;gap:2px;margin:0 auto;overflow-x:auto;scrollbar-width:none}
+.chap a{flex:none;text-decoration:none;padding:18px 10px 16px;color:#cfcbbf;border-bottom:2px solid transparent;font-size:11px}
+.chap a span{color:var(--mute);margin-right:4px}
+.chap a.on,.chap a:hover{color:#fff;border-color:var(--yel)}
+.torch{flex:none;display:flex;align-items:center;gap:10px;background:none;border:0;color:#fff;cursor:pointer;padding:10px 0;min-height:44px}
+.torch i{width:34px;height:18px;border-radius:99px;background:#3a3a36;position:relative;transition:.3s}
+.torch i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.3s}
+body.lit .torch i{background:var(--yel)}
+body.lit .torch i::after{left:18px;background:var(--ink)}
+.torch:focus-visible,.btn:focus-visible,#pill:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+
+/* hero */
+.hero{position:relative;padding:56px 0 0;min-height:min(100svh,900px);overflow:hidden;background:radial-gradient(120% 80% at 70% 40%,#1b1b18,var(--ink) 70%)}
+.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);min-height:calc(min(100svh,900px) - 56px)}
+.ghost{position:absolute;left:max(4vw,16px);top:clamp(70px,9vw,110px);font-size:clamp(110px,21vw,300px);color:transparent;-webkit-text-stroke:1.5px rgba(239,237,230,.2);pointer-events:none;z-index:0;white-space:nowrap}
+.hl{position:relative;z-index:3;display:flex;flex-direction:column;padding:28px 0 clamp(36px,5vw,64px)}
+.kick{display:flex;align-items:center;gap:12px;color:#cfcbbf}
+.kick hr{flex:0 0 60px;border:0;border-top:1px solid #6b685f;margin:0}
+.notes{position:relative;margin-top:clamp(70px,11vw,150px);height:150px}
+.tag{position:absolute;left:clamp(120px,24%,260px);top:0;background:var(--yel);color:var(--ink);padding:6px 10px}
+.arrow{position:absolute;left:calc(clamp(120px,24%,260px) + 210px);top:-24px;width:120px;height:60px;color:var(--yel)}
+.ring{position:absolute;left:0;top:46px;width:150px;height:84px;display:grid;place-items:center}
+.ring b{font-family:"Instrument Serif",serif;font-weight:400;font-size:40px;color:#fff}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;color:var(--red)}
+.ring small{position:absolute;left:150px;top:30px;white-space:nowrap;color:#cfcbbf}
+.hint{display:flex;align-items:center;gap:10px;color:#cfcbbf;margin-top:auto}
+.hint i{width:9px;height:9px;border-radius:50%;background:var(--yel);box-shadow:0 0 0 0 rgba(245,209,10,.6);animation:ping 1.8s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 10px rgba(245,209,10,0)}}
+.full{margin-top:28px;color:#cfcbbf}
+.name{font-size:clamp(110px,17vw,250px);color:#fff;margin:8px -24% 0 0;position:relative;z-index:2;white-space:nowrap}
+.name::after{content:"";display:block;height:4px;width:46%;background:#fff;margin-top:16px}
+.sub{font-size:clamp(24px,2.6vw,34px);line-height:1.12;margin-top:16px;color:#e9e6dc;max-width:22ch}
+.stage{position:relative;z-index:1;align-self:end;height:calc(100% - 40px);min-height:520px;cursor:crosshair}
+.block{position:absolute;right:0;top:14%;width:74%;height:66%;background:var(--yel)}
+.block::before{content:"";position:absolute;right:14px;top:14px;width:22px;height:22px;background:var(--red)}
+.portrait{position:absolute;right:6%;bottom:0;height:96%;width:auto;max-width:none;filter:contrast(1.05)}
+.cover{position:absolute;inset:0;background:var(--ink);z-index:2;-webkit-mask-image:radial-gradient(circle var(--r,170px) at var(--x,62%) var(--y,30%),transparent 30%,#000 100%);mask-image:radial-gradient(circle var(--r,170px) at var(--x,62%) var(--y,30%),transparent 30%,#000 100%);transition:opacity .9s ease;pointer-events:none}
+body.lit .cover{opacity:0}
+.side{position:absolute;right:max(4vw,16px);bottom:28px;z-index:5;text-align:right;color:#cfcbbf;line-height:1.8}
+
+/* chapter heads */
+.chead{display:flex;align-items:center;gap:14px;margin-bottom:28px}
+.chip{background:var(--ink);color:var(--yel);padding:5px 9px}
+.dark .chip,.yel .chip{background:var(--yel);color:var(--ink)}
+.yel .chip{background:var(--ink);color:var(--yel)}
+.chead hr{flex:0 0 60px;border:0;border-top:1px solid currentColor;opacity:.4;margin:0}
+.big{font-size:clamp(52px,8.4vw,128px)}
+.big .serif{display:block;font-size:.62em;line-height:1;margin-top:.08em}
+.shadow{text-shadow:4px 4px 0 var(--yel)}
+.paper .shadow{text-shadow:4px 4px 0 #c9c5b8}
+.shadow .serif{text-shadow:none}
+
+/* 01 subject */
+.subj{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(28px,5vw,72px);margin-top:clamp(36px,5vw,64px);align-items:start}
+.duo{position:relative}
+.duo img{width:100%;aspect-ratio:1/1.05;object-fit:cover;object-position:50% 20%}
+.duo .mono{position:absolute;left:0;bottom:-28px;color:#6b685f}
+.lede{font-size:clamp(19px,1.8vw,22px);line-height:1.55;font-weight:500}
+mark{background:linear-gradient(transparent 55%,var(--yel) 55%);color:inherit;padding:0 2px}
+.facts{margin-top:32px;border-top:1px solid var(--lineD)}
+.facts div{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--lineD);font-size:15px}
+.facts dt{color:#6b685f}
+.facts dd{margin:0;font-weight:600}
+
+/* 02 case files */
+.dark{background:var(--ink)}
+.cases{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,5vw,72px);align-items:start}
+.cases .lhs{position:sticky;top:96px}
+.cases .lhs p{color:#bdb9ad;margin-top:24px;max-width:36ch}
+.case{border-top:1px solid var(--line);padding:36px 0 44px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.case:last-child{border-bottom:1px solid var(--line)}
+.ctop{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.num{font-size:clamp(72px,8vw,112px);color:transparent;-webkit-text-stroke:1.5px var(--yel);line-height:.8}
+.ctop .mono{color:#bdb9ad;padding-bottom:6px}
+.case h3{font-size:clamp(34px,4vw,54px)}
+.case p{color:#cfcbbf;max-width:60ch}
+.art{position:relative;aspect-ratio:16/7;background:var(--ink2);border:1px solid var(--line)}
+.art svg{position:absolute;inset:0;width:100%;height:100%}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills span{border:1px solid #4a4843;padding:5px 10px;color:#e9e6dc}
+.pills span.y{background:var(--yel);border-color:var(--yel);color:var(--ink)}
+
+/* 03 projects */
+.projects .chip{background:var(--ink);color:var(--yel)}
+.projects .lead{max-width:56ch;margin-top:18px;font-size:17px;font-weight:500}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,2.4vw,32px);margin-top:clamp(32px,4vw,56px)}
+.proj{background:var(--ink);color:var(--paper);display:flex;flex-direction:column}
+.proj .shot{position:relative;aspect-ratio:16/9;background:#f4f5f9;overflow:hidden;border-bottom:4px solid var(--ink)}
+.proj .shot svg{position:absolute;inset:0;width:100%;height:100%}
+.proj .pb{padding:clamp(20px,2.4vw,30px);display:grid;gap:14px;flex:1;align-content:start}
+.proj .ptop{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.proj .num{font-size:clamp(56px,6vw,84px)}
+.proj .ptop .mono{color:#bdb9ad;padding-bottom:4px}
+.proj h3{font-size:clamp(30px,3.2vw,44px)}
+.proj p{color:#cfcbbf}
+.proj ul{margin:0;padding:0 0 0 18px;display:grid;gap:4px;color:#e9e6dc;font-size:15px}
+.proj li::marker{content:"■  ";font-size:9px;color:var(--yel)}
+.plinks{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:6px}
+.plinks a{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;font:700 12px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border:1.5px solid var(--paper);color:var(--paper)}
+.plinks a.go{background:var(--yel);border-color:var(--yel);color:var(--ink)}
+.plinks a:hover{background:var(--paper);color:var(--ink)}
+.plinks a:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.more{margin-top:28px;display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center}
+.more a{font-weight:700;text-decoration:none;border-bottom:2px solid var(--ink)}
+@media(max-width:860px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+
+/* 04 toolkit */
+.tk{margin-top:clamp(40px,5vw,72px);border-top:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:24px;align-items:center;padding:14px 0;border-bottom:1px solid var(--lineD);overflow:hidden}
+.row .mono{color:#6b685f}
+.words{display:flex;flex-wrap:wrap;gap:0 .35em;font-size:clamp(34px,5.4vw,80px);will-change:transform}
+.words span{transition:color .2s,text-shadow .2s;cursor:default}
+.words span:hover,.words span.hot{color:var(--ink);text-shadow:4px 4px 0 var(--yel)}
+.words span.dim{color:#a9a597}
+.code{margin-top:44px;background:var(--ink);color:#e9e6dc;padding:22px 24px;overflow-x:auto;font:500 14px/1.75 "JetBrains Mono",monospace}
+.code .k{color:var(--yel)}.code .c{color:#8d8a81}.code .s{color:#ff8a80}
+
+/* 04 record */
+.rec{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(28px,5vw,80px);margin-top:clamp(36px,5vw,64px)}
+.job{border-top:2px solid var(--ink);padding:22px 0 30px}
+.job header{display:flex;justify-content:space-between;gap:8px 20px;flex-wrap:wrap;align-items:baseline}
+.job h3{font-size:clamp(28px,3vw,40px)}
+.job .serif{font-size:22px;margin-top:2px}
+.when{white-space:nowrap}
+.job ul{margin:14px 0 0;padding:0 0 0 18px;display:grid;gap:6px;font-size:15.5px}
+.job li::marker{content:"■  ";font-size:10px}
+.figs{display:grid;gap:0;align-content:start;border-top:2px solid var(--ink)}
+.fig{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:20px;align-items:center;padding:18px 0;border-bottom:1px solid rgba(14,14,13,.25)}
+.fig b{font-family:Anton,sans-serif;font-weight:400;font-size:clamp(48px,5vw,72px);line-height:.9;min-width:2.2ch}
+.fig span{font-weight:600;font-size:15px;line-height:1.35}
+.fig small{display:block;font-weight:500;opacity:.7}
+.edu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:56px}
+.edu div{background:var(--ink);color:var(--paper);padding:18px;display:grid;gap:6px;align-content:start}
+.edu .mono{color:var(--yel);font-size:11px}
+.edu b{font-family:Anton,sans-serif;font-weight:400;font-size:28px;line-height:1;text-transform:uppercase}
+.edu p{font-size:14px;color:#cfcbbf}
+
+/* 05 hire */
+.hire{position:relative;overflow:hidden}
+.pullbox{position:relative;height:clamp(340px,40vw,460px);margin-top:20px;touch-action:none;user-select:none;-webkit-user-select:none}
+.hand{position:absolute;left:-2%;top:50%;width:min(56%,600px);transform:translateY(-46%)}
+#strings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#pill{position:absolute;left:60%;top:50%;margin:-46px 0 0;width:clamp(200px,20vw,250px);height:92px;border-radius:999px;background:radial-gradient(120% 140% at 30% 20%,#3a3a36,#0e0e0d 60%);color:#fff;border:3px solid #0e0e0d;box-shadow:0 0 0 2px var(--paper),0 0 0 5px rgba(229,50,45,.5),0 18px 30px rgba(0,0,0,.3);cursor:grab;display:grid;place-items:center;align-content:center;gap:2px;touch-action:none;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+#pill.drag{transition:none;cursor:grabbing}
+#pill b{font-family:Anton,sans-serif;font-weight:400;font-size:34px;letter-spacing:.02em;line-height:1}
+#pill small{font:500 9px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:#bdb9ad}
+.pullhint{position:absolute;left:60%;top:calc(50% + 62px);width:clamp(200px,20vw,250px);text-align:center;color:#6b685f;font-size:10px;line-height:1.8}
+.burst span{position:absolute;left:calc(60% + 110px);top:50%;font-family:Anton,sans-serif;font-size:clamp(28px,3.6vw,54px);line-height:1;color:var(--ink);transform:translate(-50%,-50%) scale(.2);opacity:0;transition:transform .7s cubic-bezier(.2,1.5,.4,1),opacity .3s;pointer-events:none}
+.burst span.r{color:var(--red)}
+.pulled .burst span{opacity:1;transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) rotate(var(--rot)) scale(1)}
+.panel{display:none;background:#14142a;background:linear-gradient(135deg,#101018,#1d1b2e);color:#fff;padding:clamp(28px,4vw,56px);margin-top:20px;clip-path:circle(0 at 70% 50%);transition:clip-path .8s cubic-bezier(.6,0,.2,1)}
+.panel.show{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:clamp(24px,4vw,56px)}
+.panel.open{clip-path:circle(150% at 70% 50%)}
+.panel .serif{font-size:clamp(36px,4.4vw,60px);line-height:1.02;margin:10px 0 18px}
+.panel h3{font-size:clamp(34px,4vw,52px)}
+.panel p{color:#cfcbe0;max-width:56ch;margin-top:12px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;font:700 12px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border:1.5px solid #fff;background:transparent;color:#fff;cursor:pointer}
+.btn.or{background:#ff6a1a;border-color:#ff6a1a;color:#140d05}
+.btn.wh{background:#fff;color:#14142a}
+.mail{display:flex;align-items:center;gap:12px;margin-top:22px;flex-wrap:wrap}
+.mail strong{font-family:"Instrument Serif",serif;font-weight:400;font-size:clamp(22px,2.4vw,30px);overflow-wrap:anywhere}
+.mail button{background:none;border:1px solid #6c6a86;color:#fff;padding:6px 10px;cursor:pointer;min-height:34px}
+.pstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px;align-content:start}
+.pstats b{font-family:Anton,sans-serif;font-weight:400;font-size:clamp(36px,4vw,52px);line-height:1;display:block}
+.pstats span{font:700 10px/1.5 "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:#a9a6c4}
+.close{position:absolute;right:16px;top:16px;border:1.5px solid var(--red);color:#fff;background:none;border-radius:99px;padding:6px 12px;cursor:pointer;min-height:36px}
+.panel{position:relative}
+.plain{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;margin-top:44px;padding-top:20px;border-top:1px solid var(--lineD);font-size:14px}
+.plain .mono{color:#6b685f}
+.plain a{font-weight:600;text-decoration:none;border-bottom:1px solid currentColor}
+footer{background:var(--paper);color:#6b685f;padding:0 0 28px}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+
+/* reveal */
+.js .rv{opacity:0;transform:translateY(28px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
+.js .rv.in{opacity:1;transform:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--yel);color:var(--ink);padding:10px 18px;opacity:0;transition:.25s;pointer-events:none;z-index:60}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media(max-width:960px){
+.cases,.rec,.panel.show{grid-template-columns:minmax(0,1fr)}
+.cases .lhs{position:static}
+.edu{grid-template-columns:repeat(2,minmax(0,1fr))}
+.name{margin-right:-40%}
+}
+@media(max-width:760px){
+.chap{display:none}
+.torch{margin-left:auto}
+.hero{min-height:0}
+.hero .wrap{grid-template-columns:minmax(0,1fr);min-height:0}
+.hl{display:contents}
+.kick{order:1;margin-top:24px;position:relative;z-index:3}
+.stage{order:2;height:min(118vw,560px);min-height:0;margin-top:8px}
+.block{width:78%;top:10%;height:70%}
+.portrait{right:4%;height:98%}
+.kick hr,.kick .est{display:none}
+.notes,.hint{position:relative;z-index:3}
+.nameblk{order:3;position:relative;z-index:5;margin-top:-18vw}
+.name{font-size:27vw;margin:0}
+.name::after{width:60%}
+.sub{max-width:none}
+.notes{order:4;margin-top:36px;height:120px}
+.tag{left:auto;right:0;top:0}
+.arrow{display:none}
+.hint{order:5;margin:8px 0 28px}
+.side{display:none}
+.ghost{top:120px;font-size:30vw}
+.subj{grid-template-columns:minmax(0,1fr)}
+.row{grid-template-columns:minmax(0,1fr);gap:4px}
+.words{font-size:clamp(30px,11vw,48px)}
+.fig b{font-size:46px}
+.hand{width:78%;left:-14%;top:40%}
+#pill{left:auto;right:4%;top:62%;width:170px;height:74px;margin-top:-37px}
+#pill b{font-size:27px}
+.pullhint{left:auto;right:4%;top:calc(62% + 48px);width:170px}
+.burst span{left:56%;top:58%;font-size:30px}
+.pulled .burst span{transform:translate(calc(-50% + var(--mx)),calc(-50% + var(--my))) rotate(var(--rot)) scale(1)}
+.facts div{grid-template-columns:minmax(0,110px) minmax(0,1fr)}
+}
+@media(max-width:480px){.edu{grid-template-columns:minmax(0,1fr)}.pstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}.js .rv{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js')</script>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#top">A<b>•</b>H</a>
+    <div class="chap mono" id="chap">
+      <a href="#subject"><span>01</span>Subject</a>
+      <a href="#cases"><span>02</span>Case files</a>
+      <a href="#projects"><span>03</span>Projects</a>
+      <a href="#toolkit"><span>04</span>Toolkit</a>
+      <a href="#record"><span>05</span>Record</a>
+      <a href="#hire"><span>06</span>Hire me</a>
+    </div>
+    <button class="torch mono" id="torch" type="button" aria-pressed="false"><i></i><span id="tlabel">Torch</span></button>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="ghost anton" aria-hidden="true">Hashim</div>
+  <div class="wrap">
+    <div class="hl">
+      <div class="kick mono">Portfolio in six chapters <hr><span class="est">Est. 2024</span></div>
+      <div class="notes" aria-hidden="true">
+        <span class="tag mono">Java — primary language</span>
+        <svg class="arrow" viewBox="0 0 120 60" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 50 C40 52 70 40 108 12"/><path d="M96 10 L110 10 L106 24"/></svg>
+        <div class="ring"><b>UAE</b><svg viewBox="0 0 150 84" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M80 8 C30 4 6 24 10 46 C14 70 60 80 100 74 C136 68 146 46 136 28 C126 12 96 4 64 10"/></svg><small class="mono">Open to relocate</small></div>
+      </div>
+      <p class="hint mono"><i></i><span id="hintTxt">Move the torch. Find the subject.</span></p>
+      <div class="nameblk">
+        <p class="full mono">Arshad Muhammed Hashim · Alappuzha, Kerala</p>
+        <h1 class="name anton">Arshad</h1>
+        <p class="sub serif">Java developer. Backend first, the user always.</p>
+      </div>
+    </div>
+    <div class="stage" id="stage" title="Click to turn the lights on">
+      <div class="block"></div>
+      <img class="portrait" src="portrait.webp" alt="Arshad Muhammed Hashim in an olive blazer and white t-shirt">
+    </div>
+  </div>
+  <div class="cover" id="cover"></div>
+  <p class="side mono">Ch. 01 — The subject ↓<br>Junior Software Developer</p>
+</header>
+
+<section class="paper" id="subject">
+  <div class="wrap">
+    <div class="chead mono rv"><span class="chip">Ch. 01</span><hr>The subject</div>
+    <h2 class="big anton shadow rv">Building the screens<span class="serif">and the queries behind them.</span></h2>
+    <div class="subj">
+      <div class="duo rv"><img src="duo.jpg" alt="Arshad on a staircase, in yellow duotone"><span class="mono">Fig. 01 — Subject, Alappuzha</span></div>
+      <div class="rv">
+        <p class="lede">I'm a <mark>Junior Software Developer</mark> who enjoys the whole path of a feature: the <mark>SQL query</mark> that fetches the data, the <mark>Java workflow</mark> that shapes it, and the interface people actually click. I build and maintain web applications with Java, JSP, ZK Framework (ZUL), SQL, HTML, CSS and JavaScript, in Agile teams, and I'm eager to contribute to an innovative technology team in the UAE.</p>
+        <dl class="facts">
+          <div><dt>Now</dt><dd>Junior Software Developer, DataFloat Technologies</dd></div>
+          <div><dt>Focus</dt><dd>Backend workflows, UI enhancement, form validation, database work</dd></div>
+          <div><dt>Based in</dt><dd>Alappuzha, Kerala, India</dd></div>
+          <div><dt>Open to</dt><dd>Relocating to the UAE</dd></div>
+          <div><dt>Education</dt><dd>B.Tech, Carmel College of Engineering and Technology</dd></div>
+          <div><dt>Speaks</dt><dd>English · Malayalam · Hindi</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="dark" id="cases">
+  <div class="wrap cases">
+    <div class="lhs">
+      <div class="chead mono rv"><span class="chip">Case files</span><hr>Ch. 02</div>
+      <h2 class="big anton shadow rv">Three files.<span class="serif">Built, shipped, led.</span></h2>
+      <p class="rv">Two systems I've built on, and one team I've led. Each file lists what I did and what it ran on.</p>
+    </div>
+    <div>
+      <article class="case rv">
+        <div class="ctop"><span class="num anton">01</span><span class="mono">Real estate · Production · 2024 – now</span></div>
+        <h3 class="anton">Real estate web platform</h3>
+        <div class="art"><svg id="artA" aria-hidden="true"></svg></div>
+        <p>A web-based platform for property listings, agent management and customer inquiries. At DataFloat I enhance and maintain it: dynamic filtering, role-based access control, location-based property search, optimised SQL queries and responsive, cross-browser UI.</p>
+        <div class="pills mono"><span class="y">Java</span><span class="y">JSP</span><span class="y">ZK (ZUL)</span><span>SQL Server</span><span>JavaScript</span><span>Tomcat</span></div>
+      </article>
+      <article class="case rv">
+        <div class="ctop"><span class="num anton">02</span><span class="mono">Backend · Spring Boot · 2024</span></div>
+        <h3 class="anton">Spring Boot CRUD app</h3>
+        <div class="art"><svg id="artB" aria-hidden="true"></svg></div>
+        <p>A web application covering create, read, update and delete operations, with Spring Boot talking to a SQL database. Built while strengthening backend logic and design principles at Luminar Technolab.</p>
+        <div class="pills mono"><span class="y">Spring Boot</span><span class="y">Java</span><span>SQL</span><span>HTML</span><span>CSS</span></div>
+      </article>
+      <article class="case rv">
+        <div class="ctop"><span class="num anton">03</span><span class="mono">Leadership · TEDxCCET · 2023 – 2024</span></div>
+        <h3 class="anton">Media lead, team of five</h3>
+        <div class="art"><svg id="artC" aria-hidden="true"></svg></div>
+        <p>Led a five-person team across media planning, content creation and audience engagement. Coordinated production schedules and creative resources, and helped grow social media engagement through planned content.</p>
+        <div class="pills mono"><span class="y">Leadership</span><span>Content planning</span><span>Production</span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="yel projects" id="projects">
+  <div class="wrap">
+    <div class="chead mono rv"><span class="chip">Ch. 03</span><hr>Projects</div>
+    <h2 class="big anton rv">Open the files.<span class="serif">Click and try them.</span></h2>
+    <p class="lead rv">Side projects I built end to end. Both run live in your browser, and the full source is on GitHub.</p>
+    <div class="pgrid">
+      <article class="proj rv">
+        <div class="shot" aria-hidden="true"><svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice">
+          <rect width="400" height="225" fill="#f4f5f9"/><rect width="400" height="26" fill="#fff"/><rect x="10" y="7" width="12" height="12" rx="3" fill="#4f5bd5"/><rect x="28" y="10" width="50" height="6" rx="3" fill="#161a26"/>
+          <rect x="96" y="7" width="52" height="12" rx="4" fill="#e8eaff"/><rect x="156" y="10" width="36" height="6" rx="3" fill="#9aa1b8"/><rect x="200" y="10" width="36" height="6" rx="3" fill="#9aa1b8"/><rect x="244" y="10" width="36" height="6" rx="3" fill="#9aa1b8"/>
+          <rect x="12" y="36" width="376" height="16" rx="5" fill="#e8eaff"/><rect x="20" y="42" width="150" height="5" rx="2" fill="#4f5bd5"/>
+          <g><rect x="12" y="60" width="88" height="158" rx="6" fill="#eef0f6"/><rect x="106" y="60" width="88" height="158" rx="6" fill="#eef0f6"/><rect x="200" y="60" width="88" height="158" rx="6" fill="#eef0f6"/><rect x="294" y="60" width="94" height="158" rx="6" fill="#eef0f6"/></g>
+          <g fill="#fff" stroke="#dfe2ec"><rect x="18" y="76" width="76" height="34" rx="5"/><rect x="112" y="76" width="76" height="34" rx="5"/><rect x="112" y="116" width="76" height="34" rx="5"/><rect x="206" y="76" width="76" height="34" rx="5"/><rect x="300" y="76" width="82" height="34" rx="5"/><rect x="300" y="116" width="82" height="34" rx="5"/><rect x="300" y="156" width="82" height="34" rx="5"/></g>
+          <g fill="#161a26"><rect x="24" y="90" width="50" height="4" rx="2"/><rect x="118" y="90" width="56" height="4" rx="2"/><rect x="118" y="130" width="44" height="4" rx="2"/><rect x="212" y="90" width="52" height="4" rx="2"/><rect x="306" y="90" width="58" height="4" rx="2"/><rect x="306" y="130" width="48" height="4" rx="2"/><rect x="306" y="170" width="54" height="4" rx="2"/></g>
+          <g><circle cx="28" cy="102" r="4" fill="#e5484d"/><circle cx="122" cy="102" r="4" fill="#4f5bd5"/><circle cx="122" cy="142" r="4" fill="#30a46c"/><circle cx="216" cy="102" r="4" fill="#30a46c"/><circle cx="310" cy="102" r="4" fill="#4f5bd5"/><circle cx="310" cy="142" r="4" fill="#8e4ec6"/><circle cx="310" cy="182" r="4" fill="#e5484d"/></g>
+          <path d="M22 66 h34" stroke="#9aa1b8" stroke-width="4" stroke-linecap="round"/><path d="M116 66 h44" stroke="#9aa1b8" stroke-width="4" stroke-linecap="round"/><path d="M210 66 h40" stroke="#9aa1b8" stroke-width="4" stroke-linecap="round"/><path d="M304 66 h26" stroke="#9aa1b8" stroke-width="4" stroke-linecap="round"/>
+        </svg></div>
+        <div class="pb">
+          <div class="ptop"><span class="num anton">P1</span><span class="mono">Agile · Web app · 2026</span></div>
+          <h3 class="anton">SprintBoard</h3>
+          <p>A Scrum sprint planner that runs a team through the whole cycle: product backlog, sprint planning against capacity, a drag-and-drop board, daily stand-ups, burndown and velocity charts, and the retrospective.</p>
+          <ul><li>Drag-and-drop board with touch fallback</li><li>Burndown and velocity charts drawn in SVG</li><li>Sprint lifecycle: plan, start, complete, carry over</li></ul>
+          <div class="pills mono"><span class="y">JavaScript</span><span class="y">HTML5</span><span>CSS3</span><span>Scrum</span><span>GitHub Pages</span></div>
+          <div class="plinks"><a class="go" href="https://arshad6789.github.io/scrum-sprint-board/" target="_blank" rel="noopener">Live demo ↗</a><a href="https://github.com/arshad6789/scrum-sprint-board" target="_blank" rel="noopener">Source code ↗</a></div>
+        </div>
+      </article>
+      <article class="proj rv">
+        <div class="shot" aria-hidden="true"><svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice">
+          <rect width="400" height="225" fill="#f5f7f6"/><rect width="400" height="26" fill="#fff"/><rect x="10" y="6" width="14" height="14" rx="4" fill="#11624a"/><rect x="30" y="10" width="44" height="6" rx="3" fill="#10231c"/><rect x="334" y="6" width="56" height="14" rx="4" fill="#11624a"/>
+          <rect y="26" width="400" height="66" fill="#11624a"/><rect x="14" y="36" width="170" height="9" rx="3" fill="#fff"/><rect x="14" y="56" width="372" height="26" rx="7" fill="#fff"/><rect x="20" y="62" width="34" height="14" rx="4" fill="#11624a"/><rect x="62" y="64" width="90" height="10" rx="3" fill="#dfe6e3"/><rect x="160" y="64" width="44" height="10" rx="3" fill="#dfe6e3"/><rect x="212" y="64" width="44" height="10" rx="3" fill="#dfe6e3"/><rect x="264" y="64" width="44" height="10" rx="3" fill="#dfe6e3"/><rect x="336" y="62" width="44" height="14" rx="4" fill="#ff6b4a"/>
+          <g><rect x="14" y="102" width="80" height="112" rx="7" fill="#fff" stroke="#dfe6e3"/><rect x="102" y="102" width="80" height="112" rx="7" fill="#fff" stroke="#dfe6e3"/><rect x="190" y="102" width="80" height="112" rx="7" fill="#fff" stroke="#dfe6e3"/></g>
+          <rect x="14" y="102" width="80" height="50" rx="7" fill="#d6e6f5"/><rect x="102" y="102" width="80" height="50" rx="7" fill="#f8e1cf"/><rect x="190" y="102" width="80" height="50" rx="7" fill="#d5efe6"/>
+          <path d="M38 140 l16 -14 l16 14 v12 h-32z" fill="#fff"/><path d="M36 141 l18 -16 l18 16" fill="none" stroke="#2b5f9e" stroke-width="4"/><path d="M126 140 l16 -14 l16 14 v12 h-32z" fill="#fff"/><path d="M124 141 l18 -16 l18 16" fill="none" stroke="#b04a2a" stroke-width="4"/><rect x="214" y="118" width="32" height="34" fill="#fff"/><rect x="214" y="114" width="32" height="5" fill="#1d7a5c"/>
+          <g fill="#10231c"><rect x="22" y="162" width="34" height="7" rx="2"/><rect x="110" y="162" width="30" height="7" rx="2"/><rect x="198" y="162" width="38" height="7" rx="2"/></g><g fill="#9aa9a3"><rect x="22" y="176" width="60" height="4" rx="2"/><rect x="110" y="176" width="56" height="4" rx="2"/><rect x="198" y="176" width="62" height="4" rx="2"/><rect x="22" y="186" width="40" height="4" rx="2"/><rect x="110" y="186" width="44" height="4" rx="2"/><rect x="198" y="186" width="36" height="4" rx="2"/></g>
+          <rect x="280" y="102" width="106" height="112" rx="7" fill="#dbeef6"/><path d="M318 106 L326 140 L340 170 L352 212 L372 212 L366 176 L356 140 L346 110Z" fill="#e8f4e1" stroke="#9cc58b"/><circle cx="344" cy="160" r="20" fill="#ff6b4a22" stroke="#ff6b4a" stroke-dasharray="3 3"/>
+          <g fill="#11624a" stroke="#fff"><path d="M338 156 l-5 -8 a6 6 0 1 1 10 0z"/><path d="M350 166 l-5 -8 a6 6 0 1 1 10 0z"/><path d="M342 172 l-5 -8 a6 6 0 1 1 10 0z"/></g>
+        </svg></div>
+        <div class="pb">
+          <div class="ptop"><span class="num anton">P2</span><span class="mono">Real estate · Full stack · 2026</span></div>
+          <h3 class="anton">NestFind portal</h3>
+          <p>A property search portal for Kerala. Buyers filter by city, price and bedrooms or search within a radius; agents manage their own listings and enquiries; admins get a dashboard. Spring Boot REST API with role-based security.</p>
+          <ul><li>Dynamic filters with JPA Specifications</li><li>Radius search with the haversine formula</li><li>Spring Security roles: Agent and Admin, ownership checks</li><li>MockMvc tests and GitHub Actions CI</li></ul>
+          <div class="pills mono"><span class="y">Spring Boot</span><span class="y">Java</span><span class="y">Spring Security</span><span>JPA</span><span>SQL Server</span><span>JavaScript</span></div>
+          <div class="plinks"><a class="go" href="https://arshad6789.github.io/property-search-portal/" target="_blank" rel="noopener">Live demo ↗</a><a href="https://github.com/arshad6789/property-search-portal" target="_blank" rel="noopener">Source code ↗</a></div>
+        </div>
+      </article>
+    </div>
+    <div class="more mono rv"><span>More experiments and code</span><a href="https://github.com/arshad6789" target="_blank" rel="noopener">github.com/arshad6789 ↗</a></div>
+  </div>
+</section>
+
+<section class="paper" id="toolkit">
+  <div class="wrap">
+    <div class="chead mono rv"><span class="chip">Ch. 04</span><hr>The toolkit</div>
+    <h2 class="big anton shadow rv">What I build<span class="serif">with.</span></h2>
+    <div class="tk" id="tk"></div>
+    <pre class="code rv"><code><span class="c">// a typical day: filter, secure, return</span>
+<span class="k">public</span> List&lt;Property&gt; search(Filter f, User user) {
+  <span class="k">return</span> repo.findByCity(f.city(), f.maxPrice())
+      .stream()
+      .filter(p -&gt; user.hasRole(<span class="s">"AGENT"</span>) || p.isPublic())
+      .toList();
+}</code></pre>
+  </div>
+</section>
+
+<section class="yel" id="record">
+  <div class="wrap">
+    <div class="chead mono rv"><span class="chip">Ch. 05</span><hr>On the record</div>
+    <h2 class="big anton rv">The evidence,<span class="serif">in order.</span></h2>
+    <div class="rec">
+      <div>
+        <article class="job rv">
+          <header><h3 class="anton">DataFloat Technologies</h3><span class="when mono">Oct 2024 – Present</span></header>
+          <p class="serif">Junior Software Developer · Ernakulam</p>
+          <ul>
+            <li>Enhance and maintain a real estate web app for listings, agent management and inquiries.</li>
+            <li>Develop backend workflows in Java, JSP and ZK Framework (ZUL) for better maintainability.</li>
+            <li>Implemented dynamic filtering, role-based access control and location-based search.</li>
+            <li>Build responsive, cross-browser UI with HTML5, CSS3, JavaScript and form validation.</li>
+            <li>Write and optimise SQL queries for faster data retrieval.</li>
+            <li>Work with QA and design on UI/UX issues; sprints and tracking in JIRA.</li>
+          </ul>
+        </article>
+        <article class="job rv">
+          <header><h3 class="anton">Luminar Technolab</h3><span class="when mono">Aug – Oct 2024</span></header>
+          <p class="serif">Java Spring Boot Intern · Ernakulam</p>
+          <ul>
+            <li>Helped develop and support Java application modules in a team.</li>
+            <li>Applied clean coding practices and development standards.</li>
+            <li>Strengthened Spring Boot fundamentals and software design principles.</li>
+          </ul>
+        </article>
+        <article class="job rv">
+          <header><h3 class="anton">TEDxCCET</h3><span class="when mono">Sep 2023 – Sep 2024</span></header>
+          <p class="serif">Media Lead · Alappuzha</p>
+          <ul>
+            <li>Led a team of 5 in media planning, content creation and audience engagement.</li>
+            <li>Coordinated production schedules, creative resources and execution.</li>
+          </ul>
+        </article>
+      </div>
+      <div class="figs rv">
+        <div class="fig"><b>2+</b><span>Years building Java web apps<small>Internship Aug 2024, full-time since Oct 2024</small></span></div>
+        <div class="fig"><b>5</b><span>People led<small>Media team, TEDxCCET</small></span></div>
+        <div class="fig"><b>7.78</b><span>B.Tech CGPA<small>Carmel College, 2020 – 2024</small></span></div>
+        <div class="fig"><b>3</b><span>Languages spoken<small>English, Malayalam, Hindi</small></span></div>
+      </div>
+    </div>
+    <div class="edu rv">
+      <div><span class="mono">2020 – 2024</span><b>B.Tech</b><p>Carmel College of Engineering and Technology, Alappuzha · CGPA 7.78</p></div>
+      <div><span class="mono">2019 – 2020</span><b>Class 12 · 86.4%</b><p>SDV English Medium Higher Secondary School</p></div>
+      <div><span class="mono">2017 – 2018</span><b>Class 10 · 83.4%</b><p>SDV English Medium Higher Secondary School</p></div>
+      <div><span class="mono">Jan – Mar 2023</span><b>Cloud Computing</b><p>NPTEL certification with IIT Kharagpur</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="paper hire" id="hire">
+  <div class="wrap">
+    <div class="chead mono rv"><span class="chip">Ch. 06</span><hr>Hire me</div>
+    <h2 class="big anton rv">Pull me into<span class="serif">your team.</span></h2>
+    <div class="pullbox" id="pullbox">
+      <svg class="hand" id="hand" viewBox="0 0 560 260" aria-hidden="true">
+        <path d="M0 70 L200 82 L206 196 L0 214 Z" fill="#0e0e0d"/>
+        <path d="M20 84 L60 86" stroke="#2c2c29" stroke-width="2"/>
+        <path d="M198 78 L232 80 L236 198 L204 200 Z" fill="#fff" stroke="#0e0e0d" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="217" cy="168" r="5" fill="#0e0e0d"/>
+        <g fill="#fff" stroke="#0e0e0d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M234 96 C270 84 312 86 340 98 L346 182 C310 196 268 196 236 186 Z"/>
+          <path d="M240 186 C268 206 314 214 352 206 C366 203 368 190 356 186 C330 188 300 182 280 172"/>
+          <rect x="318" y="92" width="150" height="24" rx="12"/>
+          <rect x="326" y="116" width="164" height="24" rx="12"/>
+          <rect x="322" y="140" width="152" height="24" rx="12"/>
+          <rect x="314" y="164" width="124" height="22" rx="11"/>
+        </g>
+        <g stroke="#0e0e0d" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".55">
+          <path d="M440 98 v12"/><path d="M462 122 v12"/><path d="M446 146 v12"/><path d="M414 169 v12"/>
+          <path d="M270 120 C290 126 300 140 302 156"/>
+        </g>
+      </svg>
+      <svg id="strings" aria-hidden="true"></svg>
+      <div class="burst" aria-hidden="true">
+        <span style="--tx:-120px;--ty:-150px;--rot:-8deg;--mx:-110px;--my:-90px">Ship</span>
+        <span style="--tx:60px;--ty:-180px;--rot:-6deg;--mx:20px;--my:-150px">Together</span>
+        <span style="--tx:210px;--ty:-110px;--rot:14deg;--mx:110px;--my:-80px">Hello</span>
+        <span style="--tx:230px;--ty:40px;--rot:10deg;--mx:-150px;--my:70px">Let's</span>
+        <span style="--tx:-90px;--ty:140px;--rot:-24deg;--mx:-60px;--my:120px">Build</span>
+        <span class="r" style="--tx:120px;--ty:170px;--rot:4deg;--mx:50px;--my:150px">Talk</span>
+      </div>
+      <button id="pill" type="button" aria-label="Hire me: open contact details"><b>Hire me</b><small>Let's build something great</small></button>
+      <p class="pullhint mono" aria-hidden="true">Go on. Give it a pull.<br>Or just click the button.</p>
+    </div>
+
+    <div class="panel" id="panel" tabindex="-1" aria-live="polite">
+      <button class="close mono" id="close" type="button">Close ×</button>
+      <div>
+        <p class="mono" style="color:#a9a6c4">Ch. 06 — You pulled</p>
+        <p class="mono" style="margin-top:14px">Enough about my portfolio.</p>
+        <p class="serif">Let's talk about what I can build for you.</p>
+        <h3 class="anton">Arshad Muhammed Hashim</h3>
+        <p class="mono" style="color:#cfcbe0;margin-top:8px">Junior Software Developer | Java · JSP · ZK · SQL</p>
+        <p>I turn requirements into working features: Java and JSP backends, ZK interfaces, tuned SQL Server queries and clean, validated front-ends. Ready to relocate to the UAE.</p>
+        <div class="btns">
+          <a class="btn or" href="mailto:anshuhs000@gmail.com">Let's talk ↗</a>
+          <a class="btn wh" href="https://www.linkedin.com/in/arshad-muhammed-9a2b3822a/" target="_blank" rel="noopener">LinkedIn</a>
+          <a class="btn" href="https://github.com/arshad6789" target="_blank" rel="noopener">Explore my GitHub</a>
+        </div>
+        <div class="mail"><strong>anshuhs000@gmail.com</strong><button class="mono copy" type="button">Copy</button></div>
+        <p class="mono" style="color:#a9a6c4;margin-top:10px">+91 88911 80080</p>
+      </div>
+      <div class="pstats">
+        <div><b>2+</b><span>Years in Java web development</span></div>
+        <div><b>7.78</b><span>B.Tech CGPA</span></div>
+        <div><b>5</b><span>Team members led</span></div>
+        <div><b>UAE</b><span>Ready to relocate</span></div>
+      </div>
+    </div>
+
+    <div class="plain">
+      <span class="mono">Prefer it plain?</span>
+      <span>anshuhs000@gmail.com</span>
+      <span style="white-space:nowrap">+91 88911 80080</span>
+      <a href="https://www.linkedin.com/in/arshad-muhammed-9a2b3822a/" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="https://github.com/arshad6789" target="_blank" rel="noopener">GitHub</a>
+      <button class="mono copy" type="button" style="background:var(--ink);color:var(--yel);border:0;padding:8px 12px;cursor:pointer;min-height:36px">Copy email</button>
+    </div>
+  </div>
+</section>
+<footer><div class="wrap mono"><span>© 2026 Arshad Muhammed Hashim</span><span>Alappuzha, Kerala → UAE</span></div></footer>
+<div class="toast mono" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const body=document.body;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const coarse=matchMedia('(pointer: coarse)').matches;
+
+/* ---------- torch ---------- */
+const stage=$('stage'),cover=$('cover'),hero=$('top'),torchBtn=$('torch');
+const setLit=v=>{body.classList.toggle('lit',v);torchBtn.setAttribute('aria-pressed',String(v));$('tlabel').textContent=v?'Lights on':'Torch'};
+const place=(x,y)=>{const r=cover.getBoundingClientRect();cover.style.setProperty('--x',(x-r.left)+'px');cover.style.setProperty('--y',(y-r.top)+'px')};
+hero.addEventListener('pointermove',e=>{place(e.clientX,e.clientY);sweeping=false});
+hero.addEventListener('pointerdown',e=>{place(e.clientX,e.clientY);sweeping=false});
+{const c=cover.getBoundingClientRect(),r=stage.getBoundingClientRect();cover.style.setProperty('--x',(r.left-c.left+r.width*.45)+'px');cover.style.setProperty('--y',(r.top-c.top+r.height*.25)+'px')}
+stage.addEventListener('click',()=>{if(!coarse)setLit(true)});
+torchBtn.addEventListener('click',()=>setLit(!body.classList.contains('lit')));
+let sweeping=false;
+if(reduce){setLit(true)}
+else if(coarse){
+  $('hintTxt').textContent='Drag to move the torch.';
+  sweeping=true;const t0=performance.now();
+  const loop=t=>{if(!sweeping)return;const c=cover.getBoundingClientRect(),r=stage.getBoundingClientRect(),k=(t-t0)/1000;
+    cover.style.setProperty('--x',(r.left-c.left+r.width*(.5+.25*Math.sin(k*1.6)))+'px');cover.style.setProperty('--y',(r.top-c.top+r.height*(.3+.14*Math.sin(k*3.2)))+'px');
+    requestAnimationFrame(loop)};
+  requestAnimationFrame(loop);
+  setTimeout(()=>{sweeping=false;setLit(true)},3600);
+}
+
+/* ---------- nav active chapter ---------- */
+const links=[...document.querySelectorAll('#chap a')];
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}})},{rootMargin:'-45% 0px -50% 0px'});
+['subject','cases','projects','toolkit','record','hire'].forEach(id=>io.observe($(id)));
+
+/* ---------- reveal ---------- */
+const rvs=[...document.querySelectorAll('.rv')];
+const ro=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');ro.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
+rvs.forEach(el=>ro.observe(el));
+setTimeout(()=>rvs.forEach(el=>el.classList.add('in')),6000);
+
+/* ---------- toolkit ---------- */
+const kit=[
+ ['Languages',['Java','C','C++'],[0]],
+ ['Web',['HTML5','CSS3','JavaScript','JSP'],[3]],
+ ['Frameworks',['ZK (ZUL)','Spring Boot','Tomcat'],[0]],
+ ['Data',['SQL Server','SQL'],[0]],
+ ['Concepts',['OOP','MVC','MVVM','RBAC','Responsive','Validation'],[3]],
+ ['Workflow',['Git','JIRA','Agile','Debugging','Cross-browser'],[]]];
+$('tk').innerHTML=kit.map(([h,w,hot],i)=>`<div class="row"><span class="mono">${h}</span><div class="words anton" data-d="${i%2?-1:1}">${w.map((x,j)=>`<span class="${hot.includes(j)?'hot':(j%2?'dim':'')}">${x}</span>`).join('')}</div></div>`).join('');
+const rows=[...document.querySelectorAll('.words')],tk=$('tk');
+let ticking=false;
+const shift=()=>{ticking=false;const r=tk.getBoundingClientRect(),p=(innerHeight-r.top)/(innerHeight+r.height)-.5;rows.forEach(w=>{w.style.transform=`translateX(${(p*70*w.dataset.d).toFixed(1)}px)`})};
+if(!reduce)addEventListener('scroll',()=>{if(!ticking){ticking=true;requestAnimationFrame(shift)}},{passive:true});
+
+/* ---------- case file art ---------- */
+const Y='#f5d10a',P='#efede6',R='#e5322d',G='rgba(239,237,230,.16)',G2='rgba(239,237,230,.38)';
+const art=(id,fn)=>{const s=$(id);const ro=new ResizeObserver(()=>fn(s,s.clientWidth,s.clientHeight));ro.observe(s)};
+art('artA',(s,W,H)=>{let h='';const pad=W*.04,bar=H*.13;
+  h+=`<rect x="${pad}" y="${pad}" width="${W-pad*2}" height="${bar}" fill="${G}"/>`;
+  ['City','Price','Type','Role'].forEach((t,i)=>{const x=pad+10+i*(W-pad*2)/4;h+=`<rect x="${x}" y="${pad+bar/2-5}" width="${(W-pad*2)/4-24}" height="10" fill="${i===3?Y:G2}"/>`});
+  const cols=W<460?3:5,gx=10,top=pad+bar+14,cw=(W*.72-pad-gx*(cols-1))/cols,ch=(H-top-pad-gx)/2;
+  for(let r=0;r<2;r++)for(let c=0;c<cols;c++){const x=pad+c*(cw+gx),y=top+r*(ch+gx),hi=r===0&&c===1,cx=x+cw/2,cy=y+ch*.45,k=Math.min(cw,ch)*.2;
+    h+=`<rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="${hi?P:G}"/><path d="M${cx-k} ${cy} L${cx} ${cy-k} L${cx+k} ${cy} V${cy+k} H${cx-k}Z" fill="${hi?'#0e0e0d':G2}"/><rect x="${x+cw*.2}" y="${y+ch*.78}" width="${cw*.6}" height="5" fill="${hi?Y:G2}"/>`}
+  const mx=W*.72+8,mw=W-pad-mx;h+=`<rect x="${mx}" y="${top}" width="${mw}" height="${H-top-pad}" fill="${G}"/>`;
+  for(let i=0;i<7;i++)h+=`<path d="M${mx} ${top+i*(H-top-pad)/7} H${mx+mw}" stroke="${G}"/>`;
+  [[.35,.4],[.7,.25],[.55,.72]].forEach(([a,b],i)=>{const x=mx+mw*a,y=top+(H-top-pad)*b;h+=`<circle cx="${x}" cy="${y}" r="${i?5:8}" fill="${i?G2:R}"/>`});
+  s.innerHTML=h});
+art('artB',(s,W,H)=>{let h='';const v=['Create','Read','Update','Delete'],bx=W*.06,bw=Math.min(170,W*.3),bh=Math.min(34,H*.16),gap=(H*.8-4*bh)/3,y0=H*.1,dx=W*.76,dy=H*.5,dr=Math.min(W*.1,H*.26),e=dr*.3;
+  v.forEach((t,i)=>{const y=y0+i*(bh+gap),cy=y+bh/2,mx=(bx+bw+dx-dr)/2;
+    h+=`<path d="M${bx+bw} ${cy} C${mx} ${cy} ${mx} ${dy} ${dx-dr-8} ${dy}" fill="none" stroke="${i===1?Y:G2}" stroke-width="2" stroke-dasharray="${i===1?'0':'5 5'}"/>`;
+    h+=`<rect x="${bx}" y="${y}" width="${bw}" height="${bh}" fill="${i===1?Y:G}"/><text x="${bx+14}" y="${cy+5}" font-family="JetBrains Mono,monospace" font-weight="700" font-size="13" fill="${i===1?'#0e0e0d':P}">${['POST','GET','PUT','DELETE'][i]} · ${t}</text>`});
+  h+=`<path d="M${dx-dr} ${dy-dr*.9} v${dr*1.8} a${dr} ${e} 0 0 0 ${dr*2} 0 v${-dr*1.8}" fill="${P}"/><ellipse cx="${dx}" cy="${dy-dr*.9}" rx="${dr}" ry="${e}" fill="#d8d5cb"/>`;
+  [0,1].forEach(k=>h+=`<path d="M${dx-dr} ${dy-dr*.3+k*dr*.6} a${dr} ${e} 0 0 0 ${dr*2} 0" fill="none" stroke="#0e0e0d" stroke-opacity=".3" stroke-width="2"/>`);
+  h+=`<text x="${dx}" y="${dy+dr*.15}" text-anchor="middle" font-family="Anton,sans-serif" font-size="${Math.max(14,dr*.42)}" fill="#0e0e0d">SQL</text>`;
+  s.innerHTML=h});
+art('artC',(s,W,H)=>{let h='';const pad=W*.05,cols=W<460?5:8,rows=3,gx=8,cw=(W*.62-pad-gx*(cols-1))/cols,ch=(H-pad*2-gx*2)/rows;
+  const on=[1,4,6,9,10,13,15,18,20,22];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const i=r*cols+c,x=pad+c*(cw+gx),y=pad+r*(ch+gx);h+=`<rect x="${x}" y="${y}" width="${cw}" height="${ch}" fill="${on.includes(i)?(i%3?Y:R):G}"/>`}
+  const px=W*.66,pw=W-pad-px,cx=px+pw/2,cy=H*.5,rr=Math.min(pw,H)*.3;
+  h+=`<circle cx="${cx}" cy="${cy}" r="${rr}" fill="none" stroke="${G2}" stroke-dasharray="4 6"/>`;
+  for(let k=0;k<5;k++){const a=-Math.PI/2+k*2*Math.PI/5,x=cx+rr*Math.cos(a),y=cy+rr*Math.sin(a);h+=`<circle cx="${x}" cy="${y-6}" r="${rr*.16}" fill="${k===0?Y:P}"/><path d="M${x-rr*.24} ${y+rr*.22} a${rr*.24} ${rr*.2} 0 0 1 ${rr*.48} 0" fill="${k===0?Y:P}"/>`}
+  h+=`<text x="${cx}" y="${cy+6}" text-anchor="middle" font-family="Anton,sans-serif" font-size="${Math.max(16,rr*.42)}" fill="${P}">×5</text>`;
+  s.innerHTML=h});
+
+/* ---------- pull to hire ---------- */
+const box=$('pullbox'),pill=$('pill'),strings=$('strings'),hand=$('hand'),panel=$('panel');
+const tips=[[468,104],[490,128],[474,152],[438,175]];
+let dx=0,dy=0,drag=null,done=false;
+const drawStrings=()=>{const b=box.getBoundingClientRect(),hr=hand.getBoundingClientRect(),pr=pill.getBoundingClientRect(),sc=hr.width/560;
+  const ax=pr.left-b.left+12,ay=pr.top-b.top+pr.height/2;
+  strings.innerHTML=tips.map(([x,y],i)=>{const sx=hr.left-b.left+x*sc,sy=hr.top-b.top+y*sc,d=Math.hypot(ax-sx,ay-sy),sag=Math.max(0,60-d*.12)+(i-1.5)*6,mx=(sx+ax)/2,my=(sy+ay)/2+sag;
+    return `<path d="M${sx} ${sy} Q${mx} ${my} ${ax} ${ay+(i-1.5)*6}" fill="none" stroke="#0e0e0d" stroke-width="1.4" opacity=".75"/>`}).join('')};
+const setPill=()=>{pill.style.transform=`translate(${dx}px,${dy}px)`;drawStrings()};
+const roB=new ResizeObserver(drawStrings);roB.observe(box);
+const pull=()=>{if(done)return;done=true;box.classList.add('pulled');dx=0;dy=0;pill.classList.remove('drag');setPill();
+  setTimeout(()=>{panel.classList.add('show');requestAnimationFrame(()=>requestAnimationFrame(()=>{panel.classList.add('open');panel.focus({preventScroll:true});panel.scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'})}))},reduce?0:850)};
+pill.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:0};pill.setPointerCapture(e.pointerId);pill.classList.add('drag')});
+pill.addEventListener('pointermove',e=>{if(!drag)return;const mx=e.clientX-drag.x,my=e.clientY-drag.y;drag.moved=Math.max(drag.moved,Math.hypot(mx,my));
+  const d=Math.hypot(mx,my),k=d?Math.min(d,190)/d:0;dx=mx*k*.9;dy=my*k*.6;setPill();if(d>170)pull()});
+const end=()=>{if(!drag)return;const m=drag.moved;drag=null;pill.classList.remove('drag');if(m<6){pull();return}if(!done){dx=0;dy=0;setPill();let n=0;const f=()=>{drawStrings();if(n++<40)requestAnimationFrame(f)};f()}};
+pill.addEventListener('pointerup',end);pill.addEventListener('pointercancel',end);
+pill.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pull()}});
+$('close').addEventListener('click',()=>{panel.classList.remove('open');setTimeout(()=>{panel.classList.remove('show');box.classList.remove('pulled');done=false;drawStrings();pill.focus({preventScroll:true})},reduce?0:600)});
+
+/* ---------- copy ---------- */
+const toast=$('toast');
+const show=t=>{toast.textContent=t;toast.classList.add('on');setTimeout(()=>toast.classList.remove('on'),1800)};
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText('anshuhs000@gmail.com');show('Email copied')}catch(err){show('anshuhs000@gmail.com')}}));
+}
+</script>
+</body>
+</html>
