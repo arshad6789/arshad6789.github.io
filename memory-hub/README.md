@@ -1,10 +1,10 @@
-# The Memory Board
+# Memory Hub
 
 A Pinterest-style photo journal: private accounts, pin boards with section moods
 (Cute, Travel, Friends, Family, Food, Everyday), five templates, a month-by-month
 journey and a print-ready magazine.
 
-Live: https://arshad6789.github.io/memory-board/
+Live: https://arshad6789.github.io/memory-hub/
 
 ## Turn on accounts and photo storage (free, about 5 minutes)
 
@@ -13,12 +13,12 @@ Live: https://arshad6789.github.io/memory-board/
 3. Open **Project Settings → API** and copy the **Project URL** and the **anon / publishable key**.
 4. Paste both into `config.js`, commit and push.
 5. In **Authentication → URL Configuration**, set **Site URL** to
-   `https://arshad6789.github.io/memory-board/` and add the same address under **Redirect URLs**
+   `https://arshad6789.github.io/memory-hub/` and add the same address under **Redirect URLs**
    (so confirmation and password-reset emails link back here).
 6. Optional: under **Authentication → Providers → Email**, turn off **Confirm email**
    if you want people to start without confirming.
 
-7. In GitHub, open the repo's **Actions** tab, choose **Keep Memory Board awake** and press
+7. In GitHub, open the repo's **Actions** tab, choose **Keep Memory Hub awake** and press
    **Run workflow** once to check it works (it then runs by itself every 3 days).
 
 The anon key is meant to be public. Row Level Security in `setup.sql` makes every
@@ -39,7 +39,7 @@ moment and photo readable and writable only by the account that owns it.
 ## If nobody opens the site for weeks or months
 
 - Supabase pauses free projects after about a week of low activity. The
-  **Keep Memory Board awake** GitHub Action (`.github/workflows/keep-alive.yml`) writes a
+  **Keep Memory Hub awake** GitHub Action (`.github/workflows/keep-alive.yml`) writes a
   tiny heartbeat to the database every 3 days so it keeps seeing activity, and switches
   itself back on so GitHub doesn't disable the schedule after 60 quiet days.
 - If a run ever fails, GitHub emails you. Open the Supabase dashboard and press

@@ -1,4 +1,4 @@
-/* The Memory Board — app logic
+/* Memory Hub — app logic
    Storage: Supabase (auth, a private "moments" table, a private "moments" photo bucket).
    Without keys in config.js the site still opens a sample board (nothing saved). */
 (() => {
@@ -342,7 +342,7 @@ function renderMag() {
   let list = all.filter(m => (cat === 'all' || m.category === cat) && m.taken_on >= from && m.taken_on <= to);
   const cap = 60, cut = list.length > cap; if (cut) list = list.slice(-cap);
   if (!list.length) { pagesEl.innerHTML = ''; $('#mInfo').textContent = 'No moments match. Widen the dates or pick another section.'; return; }
-  const title = esc($('#mTitle').value.trim() || 'The Memory Board'), issue = esc($('#mIssue').value.trim() || $('#mIssue').placeholder);
+  const title = esc($('#mTitle').value.trim() || 'Memory Hub'), issue = esc($('#mIssue').value.trim() || $('#mIssue').placeholder);
   const im = m => `<div class="im"><img src="${esc(src(m))}" alt="${esc(m.title)}"></div>`;
   const cp = m => `<p class="cp">${m.title ? `<b>${esc(m.title)}</b> · ` : ''}${m.place ? esc(m.place) + ' · ' : ''}${fmtD(m.taken_on)}</p>`;
   const groups = []; list.forEach(m => { const k = m.taken_on.slice(0, 7); const g = groups[groups.length - 1]; if (g && g.k === k) g.items.push(m); else groups.push({ k, items:[m] }); });
@@ -564,11 +564,11 @@ async function backupAll(btn) {
       zip.file(file, blob);
       meta.push({ title:m.title, note:m.note, section:folder, place:m.place, date:m.taken_on, file });
     }
-    zip.file('moments.json', JSON.stringify({ board:'The Memory Board', exported:new Date().toISOString(), count:meta.length, moments:meta }, null, 2));
-    zip.file('README.txt', `Backup of The Memory Board, made ${fmtD(today())}.\n\nPhotos are in one folder per section, named date_title.\nmoments.json lists every photo with its title, note, place and date.\n`);
+    zip.file('moments.json', JSON.stringify({ board:'Memory Hub', exported:new Date().toISOString(), count:meta.length, moments:meta }, null, 2));
+    zip.file('README.txt', `Backup of Memory Hub, made ${fmtD(today())}.\n\nPhotos are in one folder per section, named date_title.\nmoments.json lists every photo with its title, note, place and date.\n`);
     if (btn) btn.textContent = 'Zipping…';
     const out = await zip.generateAsync({ type:'blob' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(out); a.download = `memory-board-backup-${today()}.zip`;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(out); a.download = `memory-hub-backup-${today()}.zip`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     if (state.demo) state.demoBackup = today();
     else { const { data } = await sb.auth.updateUser({ data:{ last_backup:today() } }); if (data?.user) state.user = data.user; }

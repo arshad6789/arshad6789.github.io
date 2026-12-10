@@ -1,4 +1,4 @@
--- The Memory Board — run once in Supabase → SQL Editor → New query → Run
+-- Memory Hub — run once in Supabase → SQL Editor → New query → Run
 
 -- 1. Moments table: one row per photo, private to its owner
 create table if not exists public.moments (

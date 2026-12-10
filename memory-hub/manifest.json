@@ -1,6 +1,6 @@
 {
-  "name": "The Memory Board",
-  "short_name": "Memory Board",
+  "name": "Memory Hub",
+  "short_name": "Memory Hub",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

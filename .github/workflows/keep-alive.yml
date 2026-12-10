@@ -1,7 +1,7 @@
-# Keeps The Memory Board's free Supabase project from pausing during quiet months.
+# Keeps Memory Hub's free Supabase project from pausing during quiet months.
 # Runs every 3 days. If a run fails, GitHub emails you, so you'll know to open the
 # Supabase dashboard and press "Resume project".
-name: Keep Memory Board awake
+name: Keep Memory Hub awake
 
 on:
   schedule:
@@ -20,8 +20,8 @@ jobs:
 
       - name: Ping Supabase
         run: |
-          URL=$(grep -oP 'supabaseUrl:\s*"\K[^"]*' memory-board/config.js || true)
-          KEY=$(grep -oP 'supabaseAnonKey:\s*"\K[^"]*' memory-board/config.js || true)
+          URL=$(grep -oP 'supabaseUrl:\s*"\K[^"]*' memory-hub/config.js || true)
+          KEY=$(grep -oP 'supabaseAnonKey:\s*"\K[^"]*' memory-hub/config.js || true)
           if [ -z "$URL" ] || [ -z "$KEY" ]; then
             echo "Supabase isn't connected yet (config.js is empty). Nothing to ping."
             exit 0

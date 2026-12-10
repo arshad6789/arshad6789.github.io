@@ -1,4 +1,4 @@
-// The Memory Board — Supabase connection
+// Memory Hub — Supabase connection
 // 1. Create a free project at https://supabase.com
 // 2. Run setup.sql in the project's SQL Editor
 // 3. Paste the Project URL and the "anon" / publishable key below
