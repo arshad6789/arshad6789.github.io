@@ -49,9 +49,19 @@ moment and photo readable and writable only by the account that owns it.
   place and date into one zip. The board reminds you if there's been no backup in 45 days.
   With a recent zip, nothing is lost even if the Supabase project were ever deleted.
 
+## Videos and the story view
+
+- Videos (MP4, MOV, WebM) up to 50 MB each, the free plan's per-file limit. Phones usually
+  convert iPhone videos to a compatible format when picking them. A frame from the video
+  becomes its picture on the board, in the story and in the magazine.
+- Videos play silently and on loop only while they're on screen, and load only when
+  they're about to be seen. Tapping one opens it with sound.
+- Journey → Story: the photo or video stays on screen while the writing scrolls past
+  it, and the page takes on each moment's section style. Journey → Grid shows the chapters as boards.
+
 ## Free-tier notes
 
-1 GB of photo storage. Photos are resized to 1800px JPEG before upload
+1 GB of storage in total. Photos are small; videos are not: a 1-minute phone video is often 30–50 MB, so keep clips short. Photos are resized to 1800px JPEG before upload
 (usually 300–600 KB each), so that's roughly 2,000+ photos. Supabase pauses a free
 project after a week with no activity; opening the dashboard wakes it.
 
