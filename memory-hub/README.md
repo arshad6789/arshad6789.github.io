@@ -59,6 +59,17 @@ moment and photo readable and writable only by the account that owns it.
 - Journey → Story: the photo or video stays on screen while the writing scrolls past
   it, and the page takes on each moment's section style. Journey → Grid shows the chapters as boards.
 
+## Share links
+
+- "Share this journey" (Journey), the share button on the board, or "Share" on any moment.
+- Pick what to share (everything, one section or one moment), who it's for, and how long the
+  link works. Memory Hub writes a title, opening line and last line for it (tap "Shuffle words"
+  for new ones), and the link itself carries the title, e.g. `#share/a-little-journey-for-you-Xk3…`.
+- The link opens a no-login scrolling story of just those moments. Photos and videos are served
+  through the `share` Edge Function (`supabase/functions/share`) with links that expire after 2 hours,
+  and only while the share is on and not expired. Turn links off or on from the "You" menu,
+  which also shows how many times each was opened.
+
 ## Free-tier notes
 
 1 GB of storage in total. Photos are small; videos are not: a 1-minute phone video is often 30–50 MB, so keep clips short. Photos are resized to 1800px JPEG before upload

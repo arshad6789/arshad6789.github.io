@@ -181,7 +181,7 @@ function exitDemo() { state.demo = false; state.user = null; state.moments = [];
 /* ---------- session ---------- */
 let currentUid = null;
 function handleSession(session) {
-  if (state.demo) return;
+  if (state.demo || state.share || shareTokenInUrl()) return;
   const u = session?.user || null;
   if (u && u.id === currentUid) { state.user = u; return; }
   currentUid = u?.id || null;
@@ -191,6 +191,8 @@ function handleSession(session) {
     state.moments = []; state.urls = {}; enterApp(); load();
   } else { state.user = null; state.moments = []; state.urls = {}; signedAt = 0; showAuth(); }
 }
+if (shareTokenInUrl()) setTimeout(() => openSharedLink(shareTokenInUrl()), 0);
+window.addEventListener('hashchange', () => { const t = shareTokenInUrl(); if (t && !(state.share && state.share.token === t)) openSharedLink(t); });
 if (sb) {
   sb.auth.onAuthStateChange((ev, session) => {
     setTimeout(() => { if (ev === 'PASSWORD_RECOVERY') $('#pw').showModal(); handleSession(session); }, 0);
@@ -243,6 +245,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 
 /* ---------- routing ---------- */
 function route() {
+  if (state.share) { state.view = 'journey'; render(); return; }
   const h = decodeURIComponent(location.hash.slice(1));
   if (/[=&]/.test(h)) return render();            // Supabase auth tokens in the URL
   if (CATS[h]) { state.view = 'board'; state.mood = h; }
@@ -343,7 +346,8 @@ document.querySelector('.jseg').addEventListener('click', e => {
 function renderJourney() {
   const asc = [...state.moments].sort((a, b) => sortDesc(b, a)), el = $('#journey');
   document.querySelectorAll('.jseg [data-j]').forEach(b => b.setAttribute('aria-selected', b.dataset.j === jMode));
-  const story = jMode === 'story' && !state.loading && asc.length > 0;
+  const story = (jMode === 'story' || !!state.share) && !state.loading && asc.length > 0;
+  $('#shareHero').hidden = !state.share;
   $('#story').hidden = !story; el.hidden = story;
   if (!story) stopStory();
   if (state.loading) { el.innerHTML = '<p class="mut">Gathering your chapters…</p>'; $('#jStats').innerHTML = ''; return; }
@@ -376,10 +380,12 @@ function renderStory(groups) {
     html.push(`<div class="step chap" data-mid="${esc(g.items[0].id)}"><div class="card"><p class="kick">Chapter ${gi + 1}</p><h2>${MONTHS[d.getMonth()]} <em>${d.getFullYear()}</em></h2><p class="mut">${plural(g.items.length, 'moment')}${pl.length ? ' · ' + esc(pl.join(', ')) : ''}</p></div></div>`);
     g.items.forEach(m => {
       stList.push(m); const c = CATS[m.category] || CATS.everyday;
-      html.push(`<div class="step" data-mid="${esc(m.id)}"><article class="card"><p class="stamp"><span class="tag" style="--dot:${c.dot}">${c.name}</span><span>${fmtD(m.taken_on)}${m.place ? ' · ' + esc(m.place) : ''}</span></p>${m.title ? `<h3>${esc(m.title)}</h3>` : ''}${m.note ? `<p class="words">${esc(m.note)}</p>` : ''}${isVid(m) ? '<p class="vnote">Tap the video to watch it with sound.</p>' : ''}</article></div>`);
+      html.push(`<div class="step" data-mid="${esc(m.id)}"><article class="card">${state.share ? `<p class="kick sk">${esc(kicker(m, state.share.token))}</p>` : ''}<p class="stamp"><span class="tag" style="--dot:${c.dot}">${c.name}</span><span>${fmtD(m.taken_on)}${m.place ? ' · ' + esc(m.place) : ''}</span></p>${m.title ? `<h3>${esc(m.title)}</h3>` : ''}${m.note ? `<p class="words">${esc(m.note)}</p>` : ''}${isVid(m) ? '<p class="vnote">Tap the video to watch it with sound.</p>' : ''}</article></div>`);
     });
   });
-  html.push(`<div class="step end"><div class="card"><p class="kick">To be continued</p><h2>…and the journey goes on.</h2><button class="btn" type="button" data-add>Add the next moment</button></div></div>`);
+  html.push(state.share
+    ? `<div class="step end"><div class="card"><p class="kick">The end, for now</p><h2>${esc(state.share.outro || 'To be continued…')}</h2>${state.share.from ? `<p class="words">With love, ${esc(state.share.from)}</p>` : ''}${state.share.preview ? '<button class="btn" type="button" id="endBack">Back to my board</button>' : '<a class="btn" href="./">Make your own Memory Hub</a>'}</div></div>`
+    : `<div class="step end"><div class="card"><p class="kick">To be continued</p><h2>…and the journey goes on.</h2><button class="btn" type="button" data-add>Add the next moment</button></div></div>`);
   $('#steps').innerHTML = html.join('');
   stCards = [...document.querySelectorAll('#steps .card')];
   stIO = true; pickStep();
@@ -703,6 +709,188 @@ $('#edForm').addEventListener('submit', async e => {
   }
 });
 
+/* ---------- sharing: a link to a scrolling story of chosen moments ---------- */
+const PH = {
+  titles:['A little journey, just for you','Tiny moments, big smiles','Pages I saved for you','A pocketful of sunshine','Snapshots of happy','Little things that made me smile','The good stuff, in order','Our favourite kind of ordinary','Proof that life is sweet','Moments worth keeping','Here’s to the happy bits','Small joys, saved forever'],
+  titlesFor:['For {to}, with a happy heart','{to}, this one’s for you','A little journey for {to}','{to}, look what I kept','Hey {to}, remember these?','Made with love, for {to}'],
+  byCat:{
+    travel:['Miles of memories','Wanderlust & warm hearts','Postcards from the road','Sunsets, roads & us'],
+    friends:['My people, my peace','Chaos, cake & company','Best kind of trouble','Laughs I’ll never forget'],
+    cute:['Soft little joys','Cuteness, collected','Tiny, silly, perfect'],
+    family:['Home is these moments','Roots, hugs & happy days'],
+    food:['Good food, better company','Bites worth remembering'],
+    everyday:['Ordinary, but golden','Quiet days, full hearts']
+  },
+  intros:['Grab a chai, scroll slowly, and come along for the ride.','Some moments are too good to keep to myself.','Scroll gently. Every picture has a story waiting.','I made you a little journey. I hope it makes you smile.','A few of my favourite moments, all in one place.','Press pause on the day for a minute. This is for you.'],
+  introsFor:['{to}, I made you a little journey. I hope it makes you smile.','For you, {to}: a few moments I keep coming back to.','Grab a chai, {to}. Scroll slowly and come along.'],
+  outros:['To be continued… with you in it.','More moments loading. Stay tuned.','Thank you for being part of the story.','And this is only the beginning.','Here’s to the next chapter.','Same time next adventure?'],
+  kick:{
+    cute:['Pocket-sized happiness','Soft spot alert','Cuteness overload','Tiny joy, big smile'],
+    travel:['Postcard from {place}','Wander mode: on','Miles & smiles','Somewhere worth remembering','Greetings from {place}'],
+    friends:['My people','Chaos, but make it cute','Best kind of trouble','Laughing till it hurt'],
+    family:['Home, sweet home','Where the heart lives','Roots & warm hugs','Always my favourite place'],
+    food:['Calories don’t count here','Made with love (and butter)','Good food, good mood','Second helping, please'],
+    everyday:['Ordinary, but golden','Just a day, perfectly','Small moment, big feeling','Quietly beautiful']
+  }
+};
+function rng(seed) { let h = 2166136261; for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
+const pick = (a, r = Math.random) => a[Math.floor(r() * a.length)];
+function kicker(m, seed) {
+  const list = (PH.kick[m.category] || PH.kick.everyday).filter(k => m.place || !k.includes('{place}'));
+  return pick(list, rng(seed + m.id)).replace('{place}', m.place);
+}
+function makePhrases(list, to) {
+  const counts = {}; list.forEach(m => { counts[m.category] = (counts[m.category] || 0) + 1; });
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const t = to.trim().split(/\s+/)[0];
+  const title = t && Math.random() < .55 ? pick(PH.titlesFor).replace('{to}', t) : pick([...PH.titles, ...(PH.byCat[top] || []), ...(PH.byCat[top] || [])]);
+  const intro = t && Math.random() < .5 ? pick(PH.introsFor).replace('{to}', t) : pick(PH.intros);
+  return { title, intro, outro:pick(PH.outros) };
+}
+const slugify = t => String(t || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48).replace(/-+$/, '') || 'a-little-journey';
+function newToken() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', b = new Uint32Array(16); crypto.getRandomValues(b); return [...b].map(x => a[x % a.length]).join(''); }
+const shareUrl = (slug, token) => `${location.origin}${location.pathname}#share/${slug}-${token}`;
+function shareTokenInUrl() { const m = decodeURIComponent(location.hash).match(/^#share\/(?:[a-z0-9-]*-)?([A-Za-z0-9]{14,40})$/); return m ? m[1] : null; }
+
+const shDlg = $('#shareDlg'); let shOne = null, shLast = null;
+function scopeList(v) {
+  const asc = [...state.moments].sort((a, b) => sortDesc(b, a));
+  if (v === 'all') return asc;
+  if (v.startsWith('one:')) return asc.filter(m => m.id === v.slice(4));
+  return asc.filter(m => m.category === v);
+}
+function openShare(scope, one) {
+  if (!state.moments.length) return toast('Add a moment first, then share it');
+  shOne = one || null;
+  const counts = k => state.moments.filter(m => m.category === k).length;
+  $('#shScope').innerHTML = (one ? `<option value="one:${esc(one.id)}">Just this moment${one.title ? ': ' + esc(one.title.slice(0, 30)) : ''}</option>` : '') +
+    `<option value="all">Everything (${state.moments.length})</option>` +
+    Object.entries(CATS).filter(([k]) => counts(k)).map(([k, c]) => `<option value="${k}">${c.name} (${counts(k)})</option>`).join('');
+  $('#shScope').value = one ? 'one:' + one.id : (scope && CATS[scope] && counts(scope) ? scope : 'all');
+  $('#shSetup').hidden = false; $('#shDone').hidden = true; $('#shGo').hidden = false; $('#shMsg').textContent = '';
+  $('#shHead').textContent = one ? 'Share this moment' : 'Share a journey';
+  shuffleWords(); shDlg.showModal();
+}
+function shuffleWords() {
+  const p = makePhrases(scopeList($('#shScope').value), $('#shTo').value);
+  $('#shTitle').value = p.title; $('#shIntro').value = p.intro; $('#shOutro').value = p.outro; updateSlug();
+}
+function updateSlug() { $('#shSlug').textContent = `…/memory-hub/#share/${slugify($('#shTitle').value)}-••••`; }
+$('#shShuffle').addEventListener('click', shuffleWords);
+$('#shTitle').addEventListener('input', updateSlug);
+let toTimer; $('#shTo').addEventListener('input', () => { clearTimeout(toTimer); toTimer = setTimeout(shuffleWords, 500); });
+$('#shScope').addEventListener('change', shuffleWords);
+shDlg.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === shDlg) shDlg.close(); });
+$('#shareJourney').addEventListener('click', () => openShare('all'));
+$('#shareBoard').addEventListener('click', () => openShare(state.mood));
+$('#vShare').addEventListener('click', () => { const m = vList[vIdx]; viewer.close(); openShare(null, m); });
+
+function shareMessage(title, intro, link) { return `${title}\n${intro}\n\n${link}`; }
+$('#shForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const list = scopeList($('#shScope').value), msg = t => { $('#shMsg').textContent = t; };
+  if (!list.length) return msg('Nothing to share in that choice yet.');
+  const title = $('#shTitle').value.trim() || 'A little journey, just for you';
+  const intro = $('#shIntro').value.trim(), outro = $('#shOutro').value.trim(), to = $('#shTo').value.trim();
+  const slug = slugify(title), token = newToken(), days = +$('#shExp').value;
+  const data = { title, intro, outro, to, from:firstName(), template:state.tpl, token };
+  if (state.demo) {
+    shLast = { ...data, preview:true, moments:list };
+    showDone(title, shareUrl(slug, token), 'This is the sample board, so the link is only a preview. With your own account, it works for anyone.');
+    return;
+  }
+  const btn = $('#shGo'); btn.disabled = true; msg('Making your link…');
+  const row = { token, slug, title, intro, outro, to_name:to, template:state.tpl, moment_ids:list.map(m => m.id), expires_at: days ? new Date(Date.now() + days * 864e5).toISOString() : null };
+  const { error } = await sb.from('shares').insert(row);
+  btn.disabled = false;
+  if (error) { console.error(error); return msg('Couldn’t make the link. Check your connection and try again.'); }
+  msg(''); shLast = { ...data, preview:true, moments:list };
+  showDone(title, shareUrl(slug, token), days ? `This link stops working in ${plural(days, 'day')}.` : 'Turn it off any time from the “You” menu.');
+});
+function showDone(title, link, note) {
+  $('#shSetup').hidden = true; $('#shDone').hidden = false; $('#shGo').hidden = true;
+  $('#shDoneTitle').textContent = title; $('#shLink').value = link; $('#shNote').textContent = note;
+  const text = shareMessage(title, $('#shIntro').value.trim(), link);
+  $('#shWa').href = 'https://wa.me/?text=' + encodeURIComponent(text);
+  $('#shNative').hidden = !navigator.share;
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch (e) { const i = $('#shLink'); i.focus(); i.select(); try { return document.execCommand('copy'); } catch (err) { return false; } }
+}
+$('#shCopy').addEventListener('click', async () => { toast(await copyText($('#shLink').value) ? 'Link copied' : 'Select the link and copy it'); });
+$('#shNative').addEventListener('click', async () => { try { await navigator.share({ title:$('#shDoneTitle').textContent, text:$('#shIntro').value.trim(), url:$('#shLink').value }); } catch (e) {} });
+$('#shOpen').addEventListener('click', () => { if (!shLast) return; shDlg.close(); enterShare(shLast); });
+
+/* the shared page */
+function enterShare(data) {
+  state.share = data; state.storyMood = null;
+  state.ownerSnapshot = data.preview ? { moments:state.moments, tpl:state.tpl, hash:location.hash, demo:state.demo } : null;
+  if (!data.preview) state.demo = false;
+  state.tpl = TPLS[data.template] ? data.template : 'blush';
+  state.moments = data.moments.map(m => ({ ...m })).sort(sortDesc);
+  document.body.classList.add('share-mode'); document.body.classList.toggle('previewing', !!data.preview);
+  $('#auth').hidden = true; $('#app').hidden = false; $('#demoBar').hidden = true;
+  const n = state.moments.length, places = new Set(state.moments.map(m => (m.place || '').trim().toLowerCase()).filter(Boolean)).size;
+  const asc = [...state.moments].sort((a, b) => sortDesc(b, a));
+  const span = n ? (monthYear(asc[0].taken_on) === monthYear(asc[n - 1].taken_on) ? monthYear(asc[0].taken_on) : `${monthYear(asc[0].taken_on)} to ${monthYear(asc[n - 1].taken_on)}`) : '';
+  $('#sxKick').textContent = data.to ? `For ${data.to}${data.from ? ', from ' + data.from : ''}` : data.from ? `From ${data.from}` : 'A little journey';
+  $('#sxTitle').textContent = data.title || 'A little journey, just for you';
+  $('#sxIntro').textContent = data.intro || '';
+  $('#sxMeta').textContent = [plural(n, 'moment'), places ? plural(places, 'place') : '', span].filter(Boolean).join(' · ');
+  document.title = `${data.title} · Memory Hub`;
+  state.view = 'journey'; render(); window.scrollTo({ top:0 });
+}
+function leavePreview() {
+  const snap = state.ownerSnapshot; if (!snap) return;
+  state.share = null; state.ownerSnapshot = null; state.moments = snap.moments; state.tpl = snap.tpl; state.demo = snap.demo;
+  document.body.classList.remove('share-mode', 'previewing'); document.title = 'Memory Hub';
+  $('#demoBar').hidden = !state.demo; state.storyMood = null;
+  if (location.hash !== '#journey') location.hash = 'journey'; else route();
+}
+$('#previewBack').addEventListener('click', leavePreview);
+document.addEventListener('click', e => { if (e.target.closest('#endBack')) leavePreview(); });
+async function openSharedLink(token) {
+  $('#auth').hidden = true;
+  document.body.classList.add('share-mode');
+  const fail = (h, p) => {
+    $('#app').hidden = true; $('#auth').hidden = true;
+    let el = $('#shareErr'); if (!el) { el = document.createElement('section'); el.id = 'shareErr'; el.className = 'share-err'; document.body.insertBefore(el, $('#app')); }
+    el.innerHTML = `<p class="brand">Memory <em>Hub</em></p><h1>${h}</h1><p class="mut">${p}</p><a class="btn" href="./">Open Memory Hub</a>`;
+  };
+  if (!READY) return fail('This link can’t open yet', 'Memory Hub isn’t connected right now.');
+  try {
+    const r = await fetch(`${CFG.supabaseUrl.trim().replace(/\/$/, '')}/functions/v1/share?t=${encodeURIComponent(token)}`, { headers:{ apikey:CFG.supabaseAnonKey.trim() } });
+    if (r.status === 404) return fail('This little journey has ended', 'The link has expired or was turned off. Ask for a fresh one.');
+    if (!r.ok) throw new Error('status ' + r.status);
+    const d = await r.json();
+    if (!d.moments || !d.moments.length) return fail('Nothing here yet', 'The moments in this link were removed.');
+    d.moments = d.moments.map(m => ({ ...m, place:m.place || '', note:m.note || '', title:m.title || '', _url:m.image_url, _vurl:m.video_url || '', video_path:m.video_url ? 'shared' : null, image_path:'shared/' + m.id }));
+    enterShare(d);
+  } catch (e) { console.error(e); fail('Couldn’t open this link', 'Check your connection and try again.'); }
+}
+
+/* your links, in the You menu */
+async function loadLinks() {
+  const box = $('#myLinks');
+  if (state.demo || !sb || !state.user) { box.hidden = true; return; }
+  const { data, error } = await sb.from('shares').select('id,token,slug,title,to_name,moment_ids,views,revoked,expires_at,created_at').order('created_at', { ascending:false }).limit(30);
+  if (error || !data || !data.length) { box.hidden = true; return; }
+  box.hidden = false;
+  const now = Date.now();
+  $('#linkList').innerHTML = data.map(l => {
+    const expired = l.expires_at && new Date(l.expires_at).getTime() < now, off = l.revoked || expired;
+    const status = l.revoked ? 'Turned off' : expired ? 'Expired' : l.views ? `Opened ${l.views} time${l.views > 1 ? 's' : ''}` : 'Not opened yet';
+    return `<div class="lk${off ? ' off' : ''}"><b>${esc(l.title)}</b><span>${plural(l.moment_ids.length, 'moment')}${l.to_name ? ' · for ' + esc(l.to_name) : ''} · ${status}</span><div class="acts">${off ? '' : `<button type="button" data-lcopy="${esc(l.slug)}-${esc(l.token)}">Copy</button>`}${expired ? '' : `<button type="button" data-ltoggle="${esc(l.id)}" data-on="${l.revoked ? 1 : 0}">${l.revoked ? 'Turn on' : 'Turn off'}</button>`}</div></div>`;
+  }).join('');
+}
+$('#linkList').addEventListener('click', async e => {
+  const c = e.target.closest('[data-lcopy]');
+  if (c) { const [slug, token] = [c.dataset.lcopy.replace(/-[A-Za-z0-9]+$/, ''), c.dataset.lcopy.match(/([A-Za-z0-9]+)$/)[1]]; toast(await copyText(shareUrl(slug, token)) ? 'Link copied' : 'Couldn’t copy'); return; }
+  const t = e.target.closest('[data-ltoggle]');
+  if (t) { t.disabled = true; const { error } = await sb.from('shares').update({ revoked: t.dataset.on !== '1' }).eq('id', t.dataset.ltoggle); toast(error ? 'Couldn’t change it' : t.dataset.on === '1' ? 'Link is on again' : 'Link turned off'); loadLinks(); }
+});
+
 /* ---------- backup: every photo + its details in one zip ---------- */
 const lastBackup = () => state.demo ? state.demoBackup : state.user?.user_metadata?.last_backup;
 const daysSince = d => d ? Math.floor((Date.now() - parseD(d).getTime()) / 864e5) : Infinity;
@@ -774,7 +962,7 @@ function openMe() {
   $('#meName').value = state.name; tplSel = state.tpl; renderTpls();
   $('#meEmail').textContent = state.demo ? 'You’re on the sample board. Changes here aren’t saved.' : `Signed in as ${state.user?.email || ''}`;
   $('#signOut').textContent = state.demo ? 'Leave sample board' : 'Sign out';
-  setBkInfo();
+  setBkInfo(); loadLinks();
   me.showModal();
 }
 function renderTpls() {

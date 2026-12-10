@@ -302,6 +302,57 @@ body[data-deco=film] .frame{padding:12px;background:#0b0907;border-radius:2px}
 }
 @media(max-width:760px){.story{--sh:calc(100svh - var(--top) - env(safe-area-inset-top) - 66px - env(safe-area-inset-bottom))}}
 
+/* ---------- sharing ---------- */
+.hero-tools{display:flex;gap:10px;align-items:center;width:min(100%,430px)}
+.hero-tools .search{flex:1;width:auto}
+.btn.round{min-height:48px}
+.btn .ic{width:18px;height:18px}
+@media(max-width:760px){.hero-tools{width:100%}.hero-tools #shareBoard span{display:none}.hero-tools #shareBoard{width:48px;padding:0}}
+.jhero{align-items:center}
+.jhero .hero-text{flex:1 1 420px}
+.jhero #shareJourney{flex:none}
+@media(max-width:760px){.jhero #shareJourney{order:3;width:100%}.jseg{width:100%}}
+.two-f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:520px){.two-f{grid-template-columns:minmax(0,1fr)}}
+.phrase{display:grid;gap:10px;padding:14px;border-radius:18px;background:var(--bg)}
+.phrase .field input,.phrase .field textarea{background:var(--card)}
+.phrase-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.phrase-top .label{margin:0}
+.phrase-top .btn{min-height:40px;padding:0 16px}
+.slug{margin:0;font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.slug span{color:var(--ink);font-weight:600}
+.done-title{font:var(--disp-s) var(--disp-w) calc(30px * var(--disp-k))/1.05 var(--disp);margin:0}
+.linkbox{width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:14px;color:var(--ink)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px}
+.btnrow .btn{flex:1 1 130px}
+.links{display:grid;gap:8px;width:100%}
+.lk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--card)}
+.lk b{font-size:14px;overflow-wrap:anywhere}
+.lk span{font-size:12.5px;color:var(--mut)}
+.lk .acts{grid-row:1/3;grid-column:2;display:flex;gap:6px}
+.lk .acts button{min-height:38px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:none;font:700 12.5px "Manrope",sans-serif;color:var(--ink)}
+.lk.off{opacity:.6}
+.share-only,.preview-only{display:none}
+.share-mode .share-only{display:inline-flex}
+.share-mode.previewing .preview-only{display:inline-flex}
+.share-mode.previewing .share-only{display:none}
+.share-mode .tabs,.share-mode .top .add,.share-mode #meBtn,.share-mode .bottom,.share-mode #demoBar,.share-mode .jhero,.share-mode #jStats,.share-mode #vActions,.share-mode #vConfirm{display:none!important}
+.share-mode .top{justify-content:space-between}
+.share-mode main{padding-bottom:0}
+.share-mode .story{--sh:calc(100svh - var(--top) - env(safe-area-inset-top))!important}
+.share-hero{padding-top:clamp(34px,7vw,90px);padding-bottom:clamp(20px,4vw,40px);max-width:980px;text-align:center;display:grid;justify-items:center;gap:14px}
+.share-hero h1{font:var(--disp-s) var(--disp-w) calc(clamp(44px,8vw,104px) * var(--disp-k))/.95 var(--disp);letter-spacing:-.015em}
+.sx-intro{margin:0;max-width:34ch;font-family:var(--wf,"Cormorant Garamond"),Georgia,serif;font-size:calc(clamp(20px,2.3vw,26px) * var(--wk,1));line-height:1.5}
+.sx-meta{margin:0;font:700 12px/1.4 "Manrope",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.sx-hint{margin:10px 0 0;font-weight:700;color:var(--acc);animation:nudge 1.8s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(5px)}}
+.share-hero{--wf:"Cormorant Garamond";--wk:1}
+body[data-tpl=linen] .share-hero{--wf:"Manrope";--wk:.86}
+body[data-tpl=scrapbook] .share-hero{--wf:"Caveat";--wk:1.28}
+.step .kick.sk{margin:0 0 10px;font-size:13px;letter-spacing:.12em}
+.share-err{display:grid;justify-items:center;gap:14px;text-align:center;padding:12vh 20px}
+.share-err h1{font:var(--disp-s) var(--disp-w) calc(clamp(36px,6vw,64px) * var(--disp-k))/1 var(--disp)}
+
 /* ---------- magazine ---------- */
 .magbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;padding-block:8px 6px}
 .pages{display:grid;justify-items:center;gap:30px;padding:22px var(--pad) 80px}
