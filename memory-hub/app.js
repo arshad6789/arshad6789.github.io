@@ -476,6 +476,7 @@ function renderMag() {
   const cap = 60, cut = list.length > cap; if (cut) list = list.slice(-cap);
   if (!list.length) { pagesEl.innerHTML = ''; $('#mInfo').textContent = 'No moments match. Widen the dates or pick another section.'; return; }
   const title = esc($('#mTitle').value.trim() || 'Memory Hub'), issue = esc($('#mIssue').value.trim() || $('#mIssue').placeholder);
+  const spanTxt = monthYear(list[0].taken_on) === monthYear(list[list.length - 1].taken_on) ? monthYear(list[0].taken_on) : `${monthYear(list[0].taken_on)} to ${monthYear(list[list.length - 1].taken_on)}`;
   const im = m => `<div class="im"><img src="${esc(src(m))}" alt="${esc(m.title)}"></div>`;
   const cp = m => `<p class="cp">${m.title ? `<b>${esc(m.title)}</b> · ` : ''}${m.place ? esc(m.place) + ' · ' : ''}${fmtD(m.taken_on)}</p>`;
   const groups = []; list.forEach(m => { const k = m.taken_on.slice(0, 7); const g = groups[groups.length - 1]; if (g && g.k === k) g.items.push(m); else groups.push({ k, items:[m] }); });
@@ -500,9 +501,9 @@ function renderMag() {
 
   const hero = [...list].reverse().find(m => m.height >= m.width) || list[list.length - 1];
   const lines = [...list].reverse().filter(m => m.title && m !== hero).slice(0, 3);
-  const cover = `<div class="page cover"><div class="bg">${im(hero)}</div><div class="mast"><span class="d">${title}</span><span class="issue">${issue}</span></div><div class="lines"><span class="k" style="color:#fff">Inside</span>${lines.map(m => `<span class="d">${esc(m.title)}</span>`).join('')}<span>${plural(list.length, 'moment')} · ${monthYear(list[0].taken_on)} to ${monthYear(list[list.length - 1].taken_on)}</span></div></div>`;
+  const cover = `<div class="page cover"><div class="bg">${im(hero)}</div><div class="mast"><span class="d">${title}</span><span class="issue">${issue}</span></div><div class="lines"><span class="k" style="color:#fff">Inside</span>${lines.map(m => `<span class="d">${esc(m.title)}</span>`).join('')}<span>${plural(list.length, 'moment')} · ${spanTxt}</span></div></div>`;
   const introImg = list[Math.floor(list.length / 2)];
-  const contents = `<div class="page contents"><h2 class="d">Contents</h2><div class="toc">${toc.map((t, i) => `<div><span class="d">${t.name}</span><i></i><b>${pad(t.page)}</b></div>`).slice(0, 14).join('')}${toc.length > 14 ? `<div><span>and ${toc.length - 14} more chapters</span></div>` : ''}</div><div class="intro">${im(introImg)}<p>These are the moments worth keeping: ${plural(list.length, 'photo')} across ${plural(groups.length, 'chapter')}, from ${monthYear(list[0].taken_on)} to ${monthYear(list[list.length - 1].taken_on)}.</p></div>`;
+  const contents = `<div class="page contents"><h2 class="d">Contents</h2><div class="toc">${toc.map((t, i) => `<div><span class="d">${t.name}</span><i></i><b>${pad(t.page)}</b></div>`).slice(0, 14).join('')}${toc.length > 14 ? `<div><span>and ${toc.length - 14} more chapters</span></div>` : ''}</div><div class="intro">${im(introImg)}<p>These are the moments worth keeping: ${plural(list.length, 'photo')} across ${groups.length === 1 ? 'one chapter' : plural(groups.length, 'chapter')}, ${groups.length === 1 ? 'all from ' + spanTxt : 'from ' + spanTxt}.</p></div>`;
   const back = `<div class="page back"><div><span class="k">The end, for now</span><p class="d">To be continued.</p><p>${title} · ${issue}</p></div>`;
   const all_ = [contents, ...chapterPages, back];
   pagesEl.innerHTML = cover + all_.map((p, i) => `${p}<div class="folio"><span>${title}</span><span>${pad(i + 2)}</span></div></div>`).join('');
