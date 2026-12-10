@@ -24,14 +24,14 @@ drop policy if exists "moments: owner adds"    on public.moments;
 drop policy if exists "moments: owner edits"   on public.moments;
 drop policy if exists "moments: owner deletes" on public.moments;
 
-create policy "moments: owner reads"   on public.moments for select to authenticated using (auth.uid() = user_id);
-create policy "moments: owner adds"    on public.moments for insert to authenticated with check (auth.uid() = user_id);
-create policy "moments: owner edits"   on public.moments for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "moments: owner deletes" on public.moments for delete to authenticated using (auth.uid() = user_id);
+create policy "moments: owner reads"   on public.moments for select to authenticated using ((select auth.uid()) = user_id);
+create policy "moments: owner adds"    on public.moments for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "moments: owner edits"   on public.moments for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "moments: owner deletes" on public.moments for delete to authenticated using ((select auth.uid()) = user_id);
 
 -- 2. Private photo bucket: each person can only touch files in their own folder (<user id>/...)
-insert into storage.buckets (id, name, public)
-values ('moments', 'moments', false)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('moments', 'moments', false, 10485760, array['image/jpeg','image/png','image/webp'])
 on conflict (id) do nothing;
 
 drop policy if exists "photos: owner reads"   on storage.objects;
@@ -40,13 +40,13 @@ drop policy if exists "photos: owner edits"   on storage.objects;
 drop policy if exists "photos: owner deletes" on storage.objects;
 
 create policy "photos: owner reads" on storage.objects for select to authenticated
-  using (bucket_id = 'moments' and (storage.foldername(name))[1] = auth.uid()::text);
+  using (bucket_id = 'moments' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "photos: owner adds" on storage.objects for insert to authenticated
-  with check (bucket_id = 'moments' and (storage.foldername(name))[1] = auth.uid()::text);
+  with check (bucket_id = 'moments' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "photos: owner edits" on storage.objects for update to authenticated
-  using (bucket_id = 'moments' and (storage.foldername(name))[1] = auth.uid()::text);
+  using (bucket_id = 'moments' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "photos: owner deletes" on storage.objects for delete to authenticated
-  using (bucket_id = 'moments' and (storage.foldername(name))[1] = auth.uid()::text);
+  using (bucket_id = 'moments' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
 -- 3. Keep-awake heartbeat: a GitHub Action calls keep_alive() every 3 days so the
 --    free project keeps seeing database activity and isn't paused for inactivity.

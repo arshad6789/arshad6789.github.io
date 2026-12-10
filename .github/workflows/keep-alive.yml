@@ -27,7 +27,7 @@ jobs:
             exit 0
           fi
           curl -fsS --retry 3 --retry-delay 20 -X POST "${URL%/}/rest/v1/rpc/keep_alive" \
-            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+            -H "apikey: $KEY" \
             -H "Content-Type: application/json" -d '{}'
           echo
           echo "Supabase is awake."

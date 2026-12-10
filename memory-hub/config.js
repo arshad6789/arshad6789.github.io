@@ -5,6 +5,6 @@
 //    (Project Settings → API). The anon key is safe to publish:
 //    Row Level Security in setup.sql keeps each person's moments private.
 window.MB_CONFIG = {
-  supabaseUrl: "",
-  supabaseAnonKey: ""
+  supabaseUrl: "https://pwdxpbqdmeaatkkpmibt.supabase.co",
+  supabaseAnonKey: "sb_publishable_RgkUGpgRm_qu9Bj6k5Ctaw_ajJZUiTc"
 };
