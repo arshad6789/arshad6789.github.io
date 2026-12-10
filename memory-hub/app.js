@@ -223,10 +223,33 @@ async function load() {
     await signAll(mediaPaths(state.moments), true);
   } catch (err) { console.error(err); toast('Couldn’t load your moments. Check your connection.'); }
   state.loading = false; render();
+  setTimeout(repairCovers, 2500);
 }
 /* Photos live in a private bucket. The page only ever gets short-lived links
    (1 hour), made for the signed-in owner; they're refreshed before they expire. */
 const LINK_TTL = 60 * 60; let signedAt = 0;
+/* videos saved with a placeholder cover (duration empty) get a real cover the next time the owner opens the board */
+let repairing = false; const repairTried = new Set();
+async function repairCovers() {
+  if (repairing || !sb || state.demo || state.share || !state.user) return;
+  const todo = state.moments.filter(m => m.media_type === 'video' && m.video_path && m.duration == null && !repairTried.has(m.id));
+  if (!todo.length) return;
+  repairing = true; let fixed = 0;
+  for (const m of todo) {
+    repairTried.add(m.id);
+    if (document.hidden || state.share) break;
+    try {
+      const info = await grabFrame(vsrc(m), true);
+      const up = await sb.storage.from(BUCKET).upload(m.image_path, info.poster, { contentType:'image/jpeg', upsert:true, cacheControl:'3600' });
+      if (up.error) throw up.error;
+      const patch = { width:info.w, height:info.h, duration:Math.round(info.duration * 10) / 10 || 0.1 };
+      const { error } = await sb.from('moments').update(patch).eq('id', m.id); if (error) throw error;
+      Object.assign(m, patch); state.urls[m.image_path] = URL.createObjectURL(info.poster); fixed++;
+    } catch (e) { console.warn('cover repair skipped', e); }
+  }
+  repairing = false;
+  if (fixed) { render(); toast(`Fixed the cover picture on ${plural(fixed, 'video')}`); }
+}
 async function signAll(paths, fresh) {
   paths = [...new Set(paths)].filter(p => fresh || !state.urls[p]);
   for (let i = 0; i < paths.length; i += 100) {
@@ -574,12 +597,25 @@ function openEditor(m) {
   }
   $('#edMsg').textContent = ''; renderItems(); renderEdCats(); editor.showModal();
 }
+let prepping = false;
+async function prepCovers() {
+  if (prepping) return; prepping = true;
+  for (const it of edItems) {
+    if (!it.video || it.ready) continue;
+    it.ready = videoInfo(it.file);
+    const info = await it.ready;
+    if (!edItems.includes(it)) continue;
+    it.url = URL.createObjectURL(info.poster); renderItems();
+  }
+  prepping = false;
+  if (edItems.some(it => it.video && !it.ready)) prepCovers();
+}
 function renderEdCats() {
   $('#edCats').innerHTML = Object.entries(CATS).map(([k, c]) => `<button type="button" class="chip" role="radio" data-k="${k}" aria-checked="${k === edCat}" style="--dot:${c.dot}"><i></i>${c.name}</button>`).join('');
 }
 $('#edCats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { edCat = b.dataset.k; renderEdCats(); } });
 function renderItems() {
-  $('#items').innerHTML = edItems.map((it, i) => `<div class="item"><div class="th">${it.video ? `<video src="${esc(it.url)}#t=0.5" muted playsinline preload="metadata"></video><span class="vbadge"><svg class="ic"><use href="#i-play"/></svg>${(it.file.size / 1048576).toFixed(0)} MB</span>` : `<img src="${esc(it.url)}" alt="">`}${edMode === 'add' ? `<button type="button" data-rm="${i}" aria-label="Remove"><svg class="ic"><use href="#i-x"/></svg></button>` : ''}</div>
+  $('#items').innerHTML = edItems.map((it, i) => `<div class="item"><div class="th">${it.video ? `${it.url ? `<img src="${esc(it.url)}" alt="">` : '<span class="prep">Getting cover…</span>'}<span class="vbadge"><svg class="ic"><use href="#i-play"/></svg>${it.file ? (it.file.size / 1048576).toFixed(0) + ' MB' : ''}</span>` : `<img src="${esc(it.url)}" alt="">`}${edMode === 'add' ? `<button type="button" data-rm="${i}" aria-label="Remove"><svg class="ic"><use href="#i-x"/></svg></button>` : ''}</div>
 <div class="fs"><div class="two"><input data-i="${i}" data-k="title" maxlength="80" placeholder="A little title" value="${esc(it.title)}" aria-label="Title"><input data-i="${i}" data-k="date" type="date" value="${esc(it.date)}" aria-label="Date"></div>
 <textarea data-i="${i}" data-k="note" maxlength="2000" placeholder="Write a few lines about it: what you saw, felt, laughed at (optional)" aria-label="Note">${esc(it.note)}</textarea></div></div>`).join('');
 }
@@ -593,8 +629,9 @@ function addFiles(fl) {
   media.slice(0, room).forEach(f => {
     const video = f.type.startsWith('video/') || VID_RE.test(f.name);
     if (video && f.size > MAX_VIDEO) { big++; return; }
-    edItems.push({ file:f, video, url:URL.createObjectURL(f), title:'', note:'', date:ymd(new Date(f.lastModified || Date.now())) });
+    edItems.push({ file:f, video, url:video ? '' : URL.createObjectURL(f), title:'', note:'', date:ymd(new Date(f.lastModified || Date.now())) });
   });
+  prepCovers();
   $('#edMsg').textContent = big ? `${big === 1 ? 'One video is' : big + ' videos are'} over 50 MB, the free storage limit per file. Trim it shorter in your phone’s Photos app and add it again.` : media.length > room ? 'Only 20 at a time; the rest were left out.' : '';
   renderItems(); $('#files').value = '';
 }
@@ -618,41 +655,61 @@ async function shrink(file) {
   if (!blob) throw new Error('unreadable');
   return { blob, w, h };
 }
-/* first frame of a video becomes its picture on the board and in the magazine */
-function grabFrame(file) {
+/* first frame of a video becomes its picture on the board and in the magazine.
+   iPhone Safari is picky: the video must be muted, inline, in the page, and sometimes
+   has to start playing before it will hand over a frame. */
+function grabFrame(source, remote) {
   return new Promise((res, rej) => {
-    const v = document.createElement('video'), url = URL.createObjectURL(file); let done = false;
-    const end = (ok, val) => { if (done) return; done = true; clearTimeout(t); URL.revokeObjectURL(url); ok ? res(val) : rej(val); };
-    const t = setTimeout(() => end(false, new Error('timeout')), 15000);
-    v.muted = true; v.playsInline = true; v.preload = 'auto';
-    v.onerror = () => end(false, new Error('video'));
-    v.onloadedmetadata = () => { v.currentTime = Math.min(0.6, (v.duration || 1) / 3); };
-    v.onseeked = () => {
+    const v = document.createElement('video'), url = remote ? source : URL.createObjectURL(source);
+    let done = false, meta = null;
+    const cleanup = () => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} v.remove(); if (!remote) URL.revokeObjectURL(url); };
+    const end = (ok, val) => { if (done) return; done = true; clearTimeout(t); clearTimeout(nudge); cleanup(); if (ok) res(val); else { const e = val || new Error('frame'); e.meta = meta; rej(e); } };
+    const t = setTimeout(() => end(false, new Error('timeout')), 20000);
+    if (remote) v.crossOrigin = 'anonymous';
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.muted = true; v.playsInline = true; v.preload = 'auto';
+    v.style.cssText = 'position:fixed;left:0;top:0;width:4px;height:4px;opacity:.01;pointer-events:none;z-index:-1';
+    document.body.appendChild(v);
+    const draw = () => {
+      if (done) return;
       try {
-        const W = v.videoWidth, H = v.videoHeight; if (!W || !H) return end(false, new Error('size'));
+        const W = v.videoWidth, H = v.videoHeight; if (!W || !H) return;
         const k = Math.min(1, 1280 / Math.max(W, H)), c = document.createElement('canvas');
         c.width = Math.round(W * k); c.height = Math.round(H * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-        c.toBlob(b => b ? end(true, { poster:b, w:W, h:H, duration:v.duration || 0 }) : end(false, new Error('blob')), 'image/jpeg', 0.84);
+        const dur = isFinite(v.duration) ? v.duration : 0;
+        c.toBlob(b => b ? end(true, { poster:b, w:W, h:H, duration:dur }) : end(false, new Error('blob')), 'image/jpeg', 0.84);
       } catch (e) { end(false, e); }
     };
-    v.src = url;
+    v.onerror = () => end(false, new Error('video'));
+    v.onloadedmetadata = () => { meta = { w:v.videoWidth, h:v.videoHeight, duration:isFinite(v.duration) ? v.duration : 0 }; };
+    v.onloadeddata = () => { const target = Math.min(0.5, (v.duration || 1) / 3); if (Math.abs(v.currentTime - target) < 0.05) draw(); else v.currentTime = target; };
+    v.onseeked = draw;
+    const nudge = setTimeout(() => {   // Safari sometimes waits for play() before decoding anything
+      if (done || v.readyState >= 2) return;
+      v.ontimeupdate = () => { if (v.currentTime > 0.05) { v.pause(); draw(); } };
+      const p = v.play(); if (p) p.catch(() => {});
+    }, 2500);
+    v.src = url; v.load();
   });
+}
+async function fallbackPoster(meta) {
+  const portrait = !meta || !meta.w || meta.h >= meta.w;
+  const W = meta && meta.w ? Math.min(1280, meta.w) : 720, H = meta && meta.w ? Math.round(W * meta.h / meta.w) : 1280;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, portrait ? 0 : W, portrait ? H : 0); gr.addColorStop(0, '#3a2f3a'); gr.addColorStop(1, '#c85a74');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.9)';
+  const r = Math.min(W, H) * .12, cx = W / 2, cy = H / 2;
+  g.beginPath(); g.moveTo(cx - r * .6, cy - r); g.lineTo(cx - r * .6, cy + r); g.lineTo(cx + r, cy); g.closePath(); g.fill();
+  const poster = await new Promise(rs => c.toBlob(rs, 'image/jpeg', 0.85));
+  return { poster, w:meta && meta.w || 720, h:meta && meta.h || 1280, duration:meta && meta.duration || 0, fallback:true };
 }
 async function videoInfo(file) {
   try { return await grabFrame(file); }
-  catch (e) {
-    const c = document.createElement('canvas'); c.width = 720; c.height = 1280; const g = c.getContext('2d');
-    const gr = g.createLinearGradient(0, 0, 0, 1280); gr.addColorStop(0, '#3a2f3a'); gr.addColorStop(1, '#c85a74');
-    g.fillStyle = gr; g.fillRect(0, 0, 720, 1280); g.fillStyle = 'rgba(255,255,255,.9)';
-    g.beginPath(); g.moveTo(300, 540); g.lineTo(300, 740); g.lineTo(460, 640); g.closePath(); g.fill();
-    const poster = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
-    return { poster, w:720, h:1280, duration:0 };
-  }
+  catch (e) { return fallbackPoster(e.meta); }
 }
 const VTYPES = { mov:'video/quicktime', webm:'video/webm', mp4:'video/mp4', m4v:'video/mp4' };
 async function saveVideo(it, base) {
-  const info = await videoInfo(it.file);
-  const meta = { ...base, media_type:'video', width:info.w, height:info.h, duration:Math.round(info.duration * 10) / 10 || null };
+  const info = it.ready ? await it.ready : await videoInfo(it.file);
+  const meta = { ...base, media_type:'video', width:info.w, height:info.h, duration:info.fallback ? null : (Math.round(info.duration * 10) / 10 || 0.1) };
   if (state.demo) return { ...meta, id:uid(), image_path:'demo/' + uid(), video_path:'demo/' + uid(), created_at:new Date().toISOString(), _url:URL.createObjectURL(info.poster), _vurl:URL.createObjectURL(it.file) };
   const id = uid(), ext = (it.file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '');
   const type = Object.values(VTYPES).includes(it.file.type) ? it.file.type : (VTYPES[ext] || 'video/mp4');

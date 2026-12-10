@@ -244,6 +244,7 @@ body[data-deco=film] .cap p{font:600 10px/1.4 "Manrope",sans-serif;letter-spacin
 .vbadge .ic{width:14px;height:14px}
 .item .th video{width:100%;height:100%;object-fit:cover;display:block}
 .item .th .vbadge{top:auto;bottom:4px;right:4px;padding:3px 6px}
+.item .th .prep{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:6px;font-size:11px;font-weight:700;color:var(--mut);animation:sk 1.4s linear infinite;background:linear-gradient(100deg,var(--bg2) 30%,var(--card) 50%,var(--bg2) 70%) 0 0/300% 100%}
 
 /* ---------- journey story: media stays, writing scrolls alongside ---------- */
 .jseg{width:min(100%,220px)}
