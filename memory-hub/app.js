@@ -444,7 +444,7 @@ function activateStep(stepEl) {
   if (!L) {
     L = document.createElement('figure'); L.className = 'layer';
     L.innerHTML = `<img class="bgblur" src="${esc(src(m))}" alt="">` + (isVid(m)
-      ? `<video src="${esc(vsrc(m))}" poster="${esc(src(m))}" muted loop playsinline preload="auto"></video>`
+      ? `<img class="fg" src="${esc(src(m))}" alt=""><video src="${esc(vsrc(m))}" poster="${esc(src(m))}" muted loop playsinline preload="auto"></video>`
       : `<img class="fg" src="${esc(src(m))}" alt="${esc(m.title)}">`);
     win.appendChild(L); stLayers.set(id, L); void L.offsetWidth;
   }
@@ -539,7 +539,7 @@ function openViewer(id, list) { vList = list; vIdx = Math.max(0, list.findIndex(
 function showV() {
   const m = vList[vIdx]; if (!m) return viewer.close();
   const c = CATS[m.category] || CATS.everyday;
-  const img = $('#vImg'), vid = $('#vVid');
+  const img = $('#vImg'), vid = $('#vVid'); $('#vErr').hidden = true;
   if (isVid(m)) {
     img.hidden = true; vid.hidden = false; vid.poster = src(m); vid.src = vsrc(m); vid.muted = false;
     const p = vid.play(); if (p) p.catch(() => { vid.muted = true; vid.play().catch(() => {}); });
@@ -558,6 +558,7 @@ const step = d => { const n = vIdx + d; if (n >= 0 && n < vList.length) { vIdx =
 $('#vPrev').addEventListener('click', () => step(-1));
 $('#vNext').addEventListener('click', () => step(1));
 $('#vClose').addEventListener('click', () => viewer.close());
+$('#vVid').addEventListener('error', () => { if ($('#vVid').getAttribute('src')) $('#vErr').hidden = false; });
 viewer.addEventListener('close', () => {
   const v = $('#vVid'); v.pause(); v.removeAttribute('src'); v.load();
   wireVideos();

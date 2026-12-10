@@ -473,6 +473,7 @@ dialog::backdrop{background:rgba(20,12,14,.48);-webkit-backdrop-filter:blur(5px)
 .v-img img,.v-img video{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block}
 .nav{position:absolute;top:50%;width:48px;height:48px;margin-top:-24px;border-radius:50%;border:0;background:rgba(255,255,255,.88);color:#111;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 .nav.prev{left:14px}.nav.next{right:14px}
+.v-err{position:absolute;left:16px;right:16px;bottom:16px;margin:0;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.72);color:#fff;font-size:14px;line-height:1.45;text-align:center}
 .nav:disabled{opacity:0;pointer-events:none}
 .v-info{display:flex;flex-direction:column;gap:14px;padding:22px 24px;overflow-y:auto}
 .v-top{display:flex;justify-content:space-between;align-items:center}
