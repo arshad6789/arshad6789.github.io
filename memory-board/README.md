@@ -18,10 +18,40 @@ Live: https://arshad6789.github.io/memory-board/
 6. Optional: under **Authentication → Providers → Email**, turn off **Confirm email**
    if you want people to start without confirming.
 
+7. In GitHub, open the repo's **Actions** tab, choose **Keep Memory Board awake** and press
+   **Run workflow** once to check it works (it then runs by itself every 3 days).
+
 The anon key is meant to be public. Row Level Security in `setup.sql` makes every
 moment and photo readable and writable only by the account that owns it.
 
-Free-tier notes: 1 GB of photo storage. Photos are resized to 1800px JPEG before upload
+## Who can see the photos
+
+- Photos are **never stored in this GitHub repo**. They go to a private Supabase bucket.
+- Each photo sits in a folder named after its owner's account id, and the storage rules in
+  `setup.sql` only let that signed-in account read, add or delete files there. The same
+  goes for the moments table. Anyone else, signed in or not, gets nothing.
+- The page shows photos through links that expire after 1 hour and are made only for the
+  signed-in owner, so a copied link stops working soon after.
+- Anyone can create their own account, but an account only ever sees its own board.
+  To close sign-ups (invite only), turn off **Allow new users to sign up** under
+  Authentication → Sign In / Providers, and add people from Authentication → Users.
+
+## If nobody opens the site for weeks or months
+
+- Supabase pauses free projects after about a week of low activity. The
+  **Keep Memory Board awake** GitHub Action (`.github/workflows/keep-alive.yml`) writes a
+  tiny heartbeat to the database every 3 days so it keeps seeing activity, and switches
+  itself back on so GitHub doesn't disable the schedule after 60 quiet days.
+- If a run ever fails, GitHub emails you. Open the Supabase dashboard and press
+  **Resume project**. Paused projects keep their data and can be resumed from the dashboard
+  for a long time (90 days to a year, depending on Supabase's current policy).
+- **Download all my photos** (in the "You" menu) saves every photo with its title, note,
+  place and date into one zip. The board reminds you if there's been no backup in 45 days.
+  With a recent zip, nothing is lost even if the Supabase project were ever deleted.
+
+## Free-tier notes
+
+1 GB of photo storage. Photos are resized to 1800px JPEG before upload
 (usually 300–600 KB each), so that's roughly 2,000+ photos. Supabase pauses a free
 project after a week with no activity; opening the dashboard wakes it.
 

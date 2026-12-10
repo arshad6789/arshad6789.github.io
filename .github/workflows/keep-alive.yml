@@ -1,0 +1,39 @@
+# Keeps The Memory Board's free Supabase project from pausing during quiet months.
+# Runs every 3 days. If a run fails, GitHub emails you, so you'll know to open the
+# Supabase dashboard and press "Resume project".
+name: Keep Memory Board awake
+
+on:
+  schedule:
+    - cron: "23 4 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ping Supabase
+        run: |
+          URL=$(grep -oP 'supabaseUrl:\s*"\K[^"]*' memory-board/config.js || true)
+          KEY=$(grep -oP 'supabaseAnonKey:\s*"\K[^"]*' memory-board/config.js || true)
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "Supabase isn't connected yet (config.js is empty). Nothing to ping."
+            exit 0
+          fi
+          curl -fsS --retry 3 --retry-delay 20 -X POST "${URL%/}/rest/v1/rpc/keep_alive" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+            -H "Content-Type: application/json" -d '{}'
+          echo
+          echo "Supabase is awake."
+
+      - name: Stop GitHub switching this schedule off after 60 quiet days
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keep-alive.yml/enable"

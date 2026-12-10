@@ -101,6 +101,8 @@ code{font-size:.9em;background:var(--bg2);padding:1px 5px;border-radius:5px}
 .avatar{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font:600 19px/1 "Cormorant Garamond",serif}
 .demo-bar{position:sticky;top:calc(var(--top) + env(safe-area-inset-top));z-index:29;display:flex;justify-content:center;align-items:center;gap:12px;padding:2px 16px;background:var(--acc);color:var(--acc-ink);font-size:13px;font-weight:600}
 .demo-bar .link{color:inherit;min-height:34px;padding:0}
+.demo-bar .short{display:none}
+@media(max-width:520px){.demo-bar .long{display:none}.demo-bar .short{display:inline}}
 .bottom{display:none}
 @media(max-width:760px){
   :root{--top:58px}
@@ -135,6 +137,13 @@ code{font-size:.9em;background:var(--bg2);padding:1px 5px;border-radius:5px}
 .chip[aria-selected=true],.chip[aria-checked=true]{background:var(--ink);color:var(--bg)}
 .chip[aria-selected=true] b,.chip[aria-checked=true] b{color:inherit;opacity:.7}
 @media(max-width:760px){.search{width:100%}.hero{align-items:stretch}}
+
+.remind{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-block:4px 10px}
+.remind>div{flex:1 1 260px;padding:14px 16px;border-radius:16px;background:var(--bg2);display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.remind p{margin:0;flex:1 1 220px;font-size:14px;line-height:1.45}
+.remind .btn{min-height:42px}
+.keep{display:grid;gap:8px;justify-items:start;padding:14px;border-radius:16px;background:var(--bg)}
+.keep .label,.keep p{margin:0}
 
 /* masonry */
 .grid{display:flex;align-items:flex-start;gap:var(--g);padding-top:8px;padding-bottom:48px}
@@ -330,6 +339,15 @@ dialog::backdrop{background:rgba(20,12,14,.48);-webkit-backdrop-filter:blur(5px)
 .tpl .sw i{flex:1;border-radius:6px;display:block}
 .tpl b{font-size:15px;padding:0 4px}
 .tpl span{font-size:12.5px;color:var(--mut);padding:0 4px;line-height:1.35}
+
+/* phone held sideways: sheets use the full height */
+@media(max-height:520px) and (orientation:landscape){
+  .sheet{width:min(720px,100vw);max-height:100dvh;margin:auto auto 0;border-radius:20px 20px 0 0}
+  .sheet form{max-height:100dvh}
+  .sheet-head{padding:12px 20px 6px}
+  .sheet-foot{padding:10px 20px calc(10px + env(safe-area-inset-bottom))}
+  .viewer{width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0}
+}
 
 /* viewer */
 .viewer{width:min(1180px,calc(100vw - 40px));max-width:none;height:min(820px,calc(100dvh - 40px));max-height:none;border-radius:26px;overflow:hidden;box-shadow:0 40px 90px -30px rgba(0,0,0,.6)}

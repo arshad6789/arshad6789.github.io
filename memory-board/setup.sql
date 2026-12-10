@@ -47,3 +47,24 @@ create policy "photos: owner edits" on storage.objects for update to authenticat
   using (bucket_id = 'moments' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "photos: owner deletes" on storage.objects for delete to authenticated
   using (bucket_id = 'moments' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- 3. Keep-awake heartbeat: a GitHub Action calls keep_alive() every 3 days so the
+--    free project keeps seeing database activity and isn't paused for inactivity.
+--    It only stamps a time; it can't read or change anyone's moments.
+create table if not exists public.heartbeat (
+  id        int primary key default 1 check (id = 1),
+  pinged_at timestamptz not null default now()
+);
+insert into public.heartbeat (id) values (1) on conflict (id) do nothing;
+alter table public.heartbeat enable row level security;   -- no policies: not readable through the API
+
+create or replace function public.keep_alive()
+returns timestamptz
+language sql
+security definer
+set search_path = public
+as $$
+  update public.heartbeat set pinged_at = now() where id = 1 returning pinged_at;
+$$;
+revoke all on function public.keep_alive() from public;
+grant execute on function public.keep_alive() to anon, authenticated;

@@ -74,7 +74,7 @@
     <button class="btn add" id="addTop" type="button"><svg class="ic"><use href="#i-plus"/></svg>Add moment</button>
     <button class="avatar" id="meBtn" type="button" aria-label="Your account and templates">A</button>
   </header>
-  <div class="demo-bar" id="demoBar" hidden>Sample board — nothing you add here is saved. <button type="button" class="link" id="exitDemo">Exit</button></div>
+  <div class="demo-bar" id="demoBar" hidden><span>Sample board<span class="long"> — nothing you add here is saved</span><span class="short"> · not saved</span></span> <button type="button" class="link" id="exitDemo">Exit</button></div>
 
   <main id="main">
     <!-- BOARD -->
@@ -87,6 +87,7 @@
         </div>
         <label class="search"><svg class="ic"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search titles, places, notes" aria-label="Search moments"></label>
       </div>
+      <div class="remind wrap" id="remind" hidden></div>
       <div class="chipbar"><div class="chips wrap" id="chips" role="tablist" aria-label="Sections"></div></div>
       <div class="grid wrap" id="grid"></div>
       <div class="empty wrap" id="bEmpty" hidden></div>
@@ -199,6 +200,11 @@
       <label class="field">Your name<input id="meName" maxlength="40"></label>
       <p class="label">Template <span class="mut">— the look of your board, journey and magazine. Each section still keeps its own mood.</span></p>
       <div class="tpls" id="tpls" role="radiogroup" aria-label="Template"></div>
+      <div class="keep">
+        <p class="label">Keep a copy safe</p>
+        <p class="mut small" id="bkInfo"></p>
+        <button class="btn soft" type="button" id="bkAll">Download all my photos</button>
+      </div>
       <p class="mut small" id="meEmail"></p>
     </div>
     <div class="sheet-foot row">
@@ -224,6 +230,7 @@
 
 <script src="config.js"></script>
 <script src="vendor/supabase-2.120.0.js"></script>
+<script src="vendor/jszip-3.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -167,7 +167,7 @@ function handleSession(session) {
     state.user = u; state.name = u.user_metadata?.name || u.email.split('@')[0];
     state.tpl = TPLS[u.user_metadata?.template] ? u.user_metadata.template : 'blush';
     state.moments = []; state.urls = {}; enterApp(); load();
-  } else { state.user = null; state.moments = []; showAuth(); }
+  } else { state.user = null; state.moments = []; state.urls = {}; signedAt = 0; showAuth(); }
 }
 if (sb) {
   sb.auth.onAuthStateChange((ev, session) => {
@@ -196,17 +196,28 @@ async function load() {
     const { data, error } = await sb.from('moments').select('*').order('taken_on', { ascending:false }).order('created_at', { ascending:false });
     if (error) throw error;
     state.moments = data || [];
-    await signAll(state.moments.map(m => m.image_path));
+    await signAll(state.moments.map(m => m.image_path), true);
   } catch (err) { console.error(err); toast('Couldn’t load your moments. Check your connection.'); }
   state.loading = false; render();
 }
-async function signAll(paths) {
-  paths = [...new Set(paths)].filter(p => !state.urls[p]);
+/* Photos live in a private bucket. The page only ever gets short-lived links
+   (1 hour), made for the signed-in owner; they're refreshed before they expire. */
+const LINK_TTL = 60 * 60; let signedAt = 0;
+async function signAll(paths, fresh) {
+  paths = [...new Set(paths)].filter(p => fresh || !state.urls[p]);
   for (let i = 0; i < paths.length; i += 100) {
-    const { data, error } = await sb.storage.from(BUCKET).createSignedUrls(paths.slice(i, i + 100), 60 * 60 * 12);
+    const { data, error } = await sb.storage.from(BUCKET).createSignedUrls(paths.slice(i, i + 100), LINK_TTL);
     if (!error && data) data.forEach(d => { if (d.signedUrl) state.urls[d.path] = d.signedUrl; });
   }
+  if (fresh || !signedAt) signedAt = Date.now();
 }
+async function refreshLinks() {
+  if (!sb || state.demo || !state.user || !state.moments.length) return;
+  if (Date.now() - signedAt < (LINK_TTL - 600) * 1000) return;
+  await signAll(state.moments.map(m => m.image_path), true); render();
+}
+setInterval(refreshLinks, 5 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLinks(); });
 
 /* ---------- routing ---------- */
 function route() {
@@ -252,6 +263,7 @@ function renderBoard() {
     $('#bKick').textContent = c.name; $('#bTitle').textContent = c.title;
     $('#bSub').textContent = `${c.tag} ${n ? '· ' + plural(n, 'moment') : ''}`;
   }
+  renderRemind();
   if (lastMood !== mood) { const v = $('#v-board'); v.classList.remove('swap'); void v.offsetWidth; v.classList.add('swap'); lastMood = mood; }
   const count = k => all.filter(m => m.category === k).length;
   $('#chips').innerHTML = `<button class="chip" role="tab" data-c="board" aria-selected="${mood === 'all'}">All <b>${all.length}</b></button>` +
@@ -520,12 +532,68 @@ $('#edForm').addEventListener('submit', async e => {
   }
 });
 
+/* ---------- backup: every photo + its details in one zip ---------- */
+const lastBackup = () => state.demo ? state.demoBackup : state.user?.user_metadata?.last_backup;
+const daysSince = d => d ? Math.floor((Date.now() - parseD(d).getTime()) / 864e5) : Infinity;
+let remindHidden = false;
+function renderRemind() {
+  const el = $('#remind'), n = state.moments.length, d = daysSince(lastBackup());
+  const show = !state.demo && !remindHidden && !state.loading && state.mood === 'all' && n >= 5 && d > 45;
+  el.hidden = !show; if (!show) return;
+  el.innerHTML = `<div><p><b>Keep a copy safe.</b> ${d === Infinity ? 'You haven’t downloaded a backup yet.' : `Your last backup was ${d} days ago.`} One tap saves all ${n} photos and their notes to this device.</p><button class="btn" type="button" data-backup>Download backup</button><button class="link" type="button" data-later>Later</button></div>`;
+}
+const slug = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+let backingUp = false;
+async function backupAll(btn) {
+  if (backingUp) return;
+  if (!state.moments.length) return toast('Nothing to back up yet');
+  if (!window.JSZip) return toast('Backup tool didn’t load. Refresh and try again.');
+  backingUp = true; const label = btn ? btn.textContent : ''; if (btn) btn.disabled = true;
+  try {
+    const zip = new JSZip(), list = [...state.moments].sort((a, b) => sortDesc(b, a)), meta = []; let miss = 0;
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i]; if (btn) btn.textContent = `Packing ${i + 1} of ${list.length}…`;
+      let blob = null;
+      try {
+        if (state.demo || m._url) blob = await (await fetch(src(m))).blob();
+        else { const { data, error } = await sb.storage.from(BUCKET).download(m.image_path); if (error) throw error; blob = data; }
+      } catch (e) { console.error(e); miss++; continue; }
+      const ext = /svg/.test(blob.type) ? 'svg' : /png/.test(blob.type) ? 'png' : 'jpg';
+      const folder = (CATS[m.category] || CATS.everyday).name;
+      const file = `${folder}/${m.taken_on}_${slug(m.title) || 'moment'}_${String(m.id).slice(0, 6)}.${ext}`;
+      zip.file(file, blob);
+      meta.push({ title:m.title, note:m.note, section:folder, place:m.place, date:m.taken_on, file });
+    }
+    zip.file('moments.json', JSON.stringify({ board:'The Memory Board', exported:new Date().toISOString(), count:meta.length, moments:meta }, null, 2));
+    zip.file('README.txt', `Backup of The Memory Board, made ${fmtD(today())}.\n\nPhotos are in one folder per section, named date_title.\nmoments.json lists every photo with its title, note, place and date.\n`);
+    if (btn) btn.textContent = 'Zipping…';
+    const out = await zip.generateAsync({ type:'blob' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(out); a.download = `memory-board-backup-${today()}.zip`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    if (state.demo) state.demoBackup = today();
+    else { const { data } = await sb.auth.updateUser({ data:{ last_backup:today() } }); if (data?.user) state.user = data.user; }
+    remindHidden = true; renderRemind(); setBkInfo();
+    toast(miss ? `Backup saved · ${miss} photo${miss > 1 ? 's' : ''} couldn’t be fetched` : `Backup saved · ${plural(meta.length, 'photo')}`);
+  } catch (err) { console.error(err); toast('Backup didn’t finish. Check your connection and try again.'); }
+  backingUp = false; if (btn) { btn.disabled = false; btn.textContent = label; }
+}
+function setBkInfo() {
+  const d = lastBackup();
+  $('#bkInfo').textContent = `Saves every photo with its title, note, place and date into one zip file on this device. ${d ? `Last backup: ${fmtD(d)}.` : 'No backup yet.'} A copy every month or two keeps your memories safe whatever happens to the site.`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-backup]'); if (b) return backupAll(b);
+  if (e.target.closest('[data-later]')) { remindHidden = true; renderRemind(); }
+});
+$('#bkAll').addEventListener('click', e => backupAll(e.currentTarget));
+
 /* ---------- you & templates ---------- */
 const me = $('#me'); let tplSel = 'blush';
 function openMe() {
   $('#meName').value = state.name; tplSel = state.tpl; renderTpls();
   $('#meEmail').textContent = state.demo ? 'You’re on the sample board. Changes here aren’t saved.' : `Signed in as ${state.user?.email || ''}`;
   $('#signOut').textContent = state.demo ? 'Leave sample board' : 'Sign out';
+  setBkInfo();
   me.showModal();
 }
 function renderTpls() {
