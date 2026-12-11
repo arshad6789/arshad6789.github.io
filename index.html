@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Arshad Muhammed Hashim</title>
-<meta name="claude:search" content="Personal portfolio of a Java developer, laid out as chapters of a case dossier: subject, case files, projects with live demos and source links (a sprint board, a property portal, a photo journal and a money tracker), toolkit, work record and a pull-to-hire contact toy. Black, paper and signal-yellow editorial design with bold condensed type. Also known as a developer resume site or CV page.">
+<meta name="claude:search" content="Personal portfolio of a Java developer, laid out as chapters of a case dossier: subject, case files, projects with live demos and source links (a sprint board, a property portal, a photo journal, a money tracker and a live group ride tracker), toolkit, work record and a pull-to-hire contact toy. Black, paper and signal-yellow editorial design with bold condensed type. Also known as a developer resume site or CV page.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -445,6 +445,30 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
           <div class="plinks"><a class="go" href="https://arshad6789.github.io/money-tracker/" target="_blank" rel="noopener">Live demo ↗</a><a href="https://github.com/arshad6789/arshad6789.github.io/tree/main/money-tracker" target="_blank" rel="noopener">Source code ↗</a></div>
         </div>
       </article>
+      <article class="proj rv">
+        <div class="shot" aria-hidden="true"><svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice">
+          <rect width="400" height="225" fill="#0b1018"/>
+          <g stroke="#1c2533" stroke-width="7" fill="none" stroke-linecap="round"><path d="M-10 170 C80 150 120 190 200 160 S330 120 410 140"/><path d="M60 -10 C70 60 50 120 90 235"/><path d="M250 -10 C260 70 300 120 290 235"/><path d="M-10 70 C90 80 200 40 410 60"/></g>
+          <path d="M200 200 C200 170 210 150 245 132 S290 96 300 70" fill="none" stroke="#1a4fb5" stroke-width="12" stroke-linecap="round"/>
+          <path d="M200 200 C200 170 210 150 245 132 S290 96 300 70" fill="none" stroke="#4f8ff7" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="200" cy="200" r="13" fill="#39ff8833" stroke="#39ff88" stroke-width="2"/><path d="M200 189 l7 18 l-7 -4 l-7 4z" fill="#39ff88"/>
+          <circle cx="300" cy="68" r="12" fill="#ff4dd233" stroke="#ff4dd2" stroke-width="2"/><path d="M300 58 l6 15 l-6 -3 l-6 3z" fill="#ff4dd2"/>
+          <rect x="312" y="74" width="54" height="16" rx="8" fill="#07090d" stroke="#ff4dd2"/><rect x="320" y="80" width="30" height="4" rx="2" fill="#fff"/>
+          <rect x="12" y="10" width="200" height="54" rx="10" fill="#1e8e3e"/>
+          <path d="M34 56 V36 L48 36" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 30 L48 36 L42 42" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="62" y="20" width="62" height="12" rx="3" fill="#fff"/><rect x="62" y="40" width="130" height="7" rx="3" fill="#d6f5df"/>
+          <rect x="0" y="190" width="400" height="35" fill="#111822"/><rect x="150" y="198" width="44" height="9" rx="3" fill="#34c759"/><rect x="146" y="211" width="52" height="5" rx="2" fill="#5d6675"/>
+          <circle cx="24" cy="207" r="11" fill="#ffffff1a"/><circle cx="352" cy="207" r="11" fill="#ffffff1a"/><circle cx="378" cy="207" r="11" fill="#ffffff1a"/>
+        </svg></div>
+        <div class="pb">
+          <div class="ptop"><span class="num anton">P5</span><span class="mono">Real-time · Full stack · 2026</span></div>
+          <h3 class="anton">RideTrack</h3>
+          <p>A live companion for group motorcycle trips. Friends join with a code and see each other on one map in real time. Tap whoever knows the way and get Google-Maps-style turn-by-turn directions to their moving position, with re-routing and voice prompts.</p>
+          <ul><li>Live positions over Supabase Realtime, secured with row-level security</li><li>Turn-by-turn navigation to a moving rider using OSRM road routing</li><li>GPS speed filtering, an offline queue and road-distance calculations</li></ul>
+          <div class="pills mono"><span class="y">Next.js</span><span class="y">TypeScript</span><span class="y">Supabase</span><span>PostgreSQL</span><span>MapLibre</span><span>Vercel</span></div>
+          <div class="plinks"><a class="go" href="https://ridetrack-ebon.vercel.app" target="_blank" rel="noopener">Live demo ↗</a><a href="https://github.com/arshad6789/ride-track" target="_blank" rel="noopener">Source code ↗</a></div>
+        </div>
+      </article>
     </div>
     <div class="more mono rv"><span>More experiments and code</span><a href="https://github.com/arshad6789" target="_blank" rel="noopener">github.com/arshad6789 ↗</a></div>
   </div>
@@ -633,9 +657,9 @@ setTimeout(()=>rvs.forEach(el=>el.classList.add('in')),6000);
 /* ---------- toolkit ---------- */
 const kit=[
  ['Languages',['Java','C','C++'],[0]],
- ['Web',['HTML5','CSS3','JavaScript','JSP'],[3]],
+ ['Web',['HTML5','CSS3','JavaScript','TypeScript','Next.js','JSP'],[3]],
  ['Frameworks',['ZK (ZUL)','Spring Boot','Tomcat'],[0]],
- ['Data',['SQL Server','SQL'],[0]],
+ ['Data',['SQL Server','SQL','PostgreSQL','Supabase'],[0]],
  ['Concepts',['OOP','MVC','MVVM','RBAC','Responsive','Validation'],[3]],
  ['Workflow',['Git','JIRA','Agile','Debugging','Cross-browser'],[]]];
 $('tk').innerHTML=kit.map(([h,w,hot],i)=>`<div class="row"><span class="mono">${h}</span><div class="words anton" data-d="${i%2?-1:1}">${w.map((x,j)=>`<span class="${hot.includes(j)?'hot':(j%2?'dim':'')}">${x}</span>`).join('')}</div></div>`).join('');
