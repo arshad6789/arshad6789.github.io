@@ -198,6 +198,8 @@ if (sb) {
     setTimeout(() => { if (ev === 'PASSWORD_RECOVERY') $('#pw').showModal(); handleSession(session); }, 0);
   });
 } else { showAuth(); }
+/* ?demo in the link (used by the portfolio) opens the sample board straight away, no account needed. */
+if (new URLSearchParams(location.search).has('demo') && !shareTokenInUrl()) setTimeout(() => $('#demoBtn').click(), 0);
 
 $('#pwForm').addEventListener('submit', async e => {
   e.preventDefault();

@@ -154,8 +154,15 @@ const LKEY='money-tracker-entries-v1';
 const PRESETS={income:['Salary','Freelance','Bonus','Gift'],expense:['Rent','Food','Groceries','Transport','Bills','Shopping','Phone','EMI'],saving:['Savings','Emergency fund','SIP','Gold']};
 let entries=[],source='local',db=null,col=null,type='expense',editing=null,undo=null,month=todayStr.slice(0,7);
 
-function loadLocal(){try{entries=JSON.parse(localStorage.getItem(LKEY)||'[]')}catch(e){entries=[]}}
-function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(entries))}catch(e){}}
+const DEMO=new URLSearchParams(location.search).has('demo');
+/* ?demo (used by the portfolio): sample month of data, nothing read from or saved to this browser. */
+function demoEntries(){const ym=todayStr.slice(0,7),[y,m]=ym.split('-').map(Number),pm=m===1?`${y-1}-12`:`${y}-${pad(m-1)}`,d=Math.min(now.getDate(),28);
+  const rows=[[pm,1,'income','Salary',42000],[pm,2,'expense','Rent',9000],[pm,5,'expense','Groceries',3800],[pm,12,'saving','SIP',5000],[pm,18,'expense','Food',2600],[pm,25,'expense','Bills',1900],
+   [ym,1,'income','Salary',42000],[ym,1,'expense','Rent',9000],[ym,2,'saving','SIP',5000],[ym,3,'expense','Groceries',2400],[ym,Math.min(5,d),'expense','Transport',850],[ym,Math.min(7,d),'expense','Food',1350],[ym,Math.min(9,d),'income','Freelance',8000],[ym,Math.min(10,d),'expense','Phone',399],[ym,Math.min(12,d),'expense','Shopping',2200],[ym,Math.min(14,d),'saving','Emergency fund',3000],[ym,Math.min(16,d),'expense','Bills',1750],[ym,Math.min(18,d),'expense','Food',980]];
+  return rows.map(([mo,day,t,l,a],i)=>({id:'demo'+i,type:t,label:l,amount:a,date:`${mo}-${pad(day)}`,ts:i}))}
+function loadLocal(){if(DEMO){entries=demoEntries();return}try{entries=JSON.parse(localStorage.getItem(LKEY)||'[]')}catch(e){entries=[]}}
+function saveLocal(){if(DEMO)return;try{localStorage.setItem(LKEY,JSON.stringify(entries))}catch(e){}}
+if(DEMO){const bar=document.createElement('div');bar.style.cssText='position:sticky;top:0;z-index:50;background:#111;color:#fff;font:600 13px/1.3 system-ui,sans-serif;padding:9px 14px;text-align:center';bar.innerHTML='Demo with sample data — try adding or editing entries; nothing is saved. <a href="./" style="color:#ff8a9c">Use the real app →</a>';document.body.prepend(bar)}
 function parseAmt(s){s=String(s).toLowerCase().replace(/[₹,\s]|rs\.?/g,'');let m=1;
   if(/(lakh|lac|l)$/.test(s)){m=1e5;s=s.replace(/(lakh|lac|l)$/,'')}else if(/k$/.test(s)){m=1e3;s=s.slice(0,-1)}
   const n=parseFloat(s);return isFinite(n)&&n>0?Math.round(n*m*100)/100:null}
