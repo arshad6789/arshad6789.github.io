@@ -41,7 +41,7 @@ main{max-width:1240px;margin:auto;padding:14px 16px 48px;display:grid;gap:18px;g
 #msg{color:var(--mute);font-size:14px;margin:10px 0 0;min-height:21px}
 #msg.err{color:#ff8f8f}
 </style>
-<header class="top"><div><h1>Slow shutter</h1><p>The CapCut slow-shutter look: movement smears into dreamy motion blur or long-exposure light trails, while the rest of the frame stays put.</p></div><a id="home" href="/#tools" hidden>← More tools</a></header>
+<header class="top"><div><h1>Slow shutter</h1><p>The CapCut slow-shutter look: movement smears into dreamy motion blur or long-exposure light trails. Add camera shake for the shaky shutter edit.</p></div><a id="home" href="/#tools" hidden>← More tools</a></header>
 <main>
 <section class="stage">
   <div class="screen" id="screen">
@@ -103,7 +103,9 @@ aside{display:grid;gap:14px}
 {
 const HD=`#version 300 es
 precision highp float;in vec2 uv;out vec4 o;`;
-let H,PA,PO,A,B;
+let H,PA,PO,PS,A,B,C;
+const hsh=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return(x-Math.floor(x))*2-1};
+const nz=(t,s)=>Math.sin(t*1.1+s)*.5+Math.sin(t*2.3+s*1.7)*.3+Math.sin(t*4.7+s*2.9)*.2;
 VFX({
   slug:'slow-shutter',sub:2,
   controls:[
@@ -111,14 +113,20 @@ VFX({
     {id:'trail',label:'Trail length',min:.03,max:1.5,value:.3,fmt:v=>v.toFixed(2)+' s'},
     {id:'sharp',label:'Keep subject sharp',min:0,max:.9,value:.15},
     {id:'boost',label:'Brightness',min:0,max:.6,value:.05},
+    {id:'shake',label:'Camera shake',min:0,max:1,value:0,fmt:v=>v<.01?'Off':Math.round(v*100)+'%'},
+    {id:'shs',label:'Shake speed',min:.1,max:1,value:.5},
+    {id:'sht',type:'chips',label:'Shake style',value:0,options:[[0,'Handheld'],[1,'Jittery'],[2,'Beat hits']],hint:'Handheld drifts smoothly, jittery snaps every few frames, beat hits kicks then settles'},
     {id:'speed',type:'chips',label:'Speed',value:1,options:[[1,'Normal'],[.75,'0.75×'],[.5,'Slow-mo 0.5×'],[.25,'0.25×']],hint:'Slowed videos are exported without sound'}
   ],
   presets:{
-    'Dreamy blur':{mode:0,trail:.3,sharp:.15,boost:.05,speed:1},
-    'Ghost dance':{mode:0,trail:.6,sharp:.45,boost:.08,speed:1},
-    'Light trails':{mode:1,trail:.9,sharp:0,boost:.12,speed:1},
-    'Slow-mo smear':{mode:0,trail:.45,sharp:.2,boost:.05,speed:.5},
-    'Subtle':{mode:0,trail:.1,sharp:.3,boost:0,speed:1}
+    'Shaky shutter':{mode:0,trail:.22,sharp:.12,boost:.08,speed:1,shake:.55,shs:.55,sht:0},
+    'Jittery shutter':{mode:0,trail:.14,sharp:.2,boost:.06,speed:1,shake:.5,shs:.7,sht:1},
+    'Beat shake':{mode:0,trail:.18,sharp:.25,boost:.1,speed:1,shake:.65,shs:.6,sht:2},
+    'Dreamy blur':{mode:0,trail:.3,sharp:.15,boost:.05,speed:1,shake:0},
+    'Ghost dance':{mode:0,trail:.6,sharp:.45,boost:.08,speed:1,shake:0},
+    'Light trails':{mode:1,trail:.9,sharp:0,boost:.12,speed:1,shake:0},
+    'Slow-mo smear':{mode:0,trail:.45,sharp:.2,boost:.05,speed:.5,shake:0},
+    'Subtle':{mode:0,trail:.1,sharp:.3,boost:0,speed:1,shake:0}
   },
   setup(h){
     H=h;
@@ -128,10 +136,21 @@ VFX({
     PO=H.prog(HD+`uniform sampler2D cur,acc;uniform float sharp,boost;
       void main(){vec3 c=mix(texture(acc,uv).rgb,texture(cur,uv).rgb,sharp)*(1.+boost);
       c=c/(1.+max(vec3(0.),c-1.));o=vec4(clamp(c,0.,1.),1.);}`);
+    PS=H.prog(HD+`uniform sampler2D s;uniform vec2 off,asp;uniform float ang,zoom;
+      void main(){vec2 p=(uv-.5)*asp;float c=cos(ang),q=sin(ang);p=mat2(c,q,-q,c)*p/zoom;o=vec4(texture(s,p/asp+.5-off).rgb,1.);}`);
   },
-  resize(W,Hh){if(A){A.free();B.free()}A=H.fbo(W,Hh,true);B=H.fbo(W,Hh,true)},
+  resize(W,Hh){if(A){A.free();B.free();C.free()}A=H.fbo(W,Hh,true);B=H.fbo(W,Hh,true);C=H.fbo(W,Hh,false)},
   draw(src,W,Hh,P,info){
     const tau=Math.max(.01,P.trail),k=Math.exp(-info.dt/tau);
+    if(P.shake>.005){
+      const a=P.shake,f=2+P.shs*14,t=info.t||0;let x,y,r,z;
+      if(P.sht==1){const i=Math.floor(t*f*1.2);x=hsh(i);y=hsh(i+.37);r=hsh(i+.71)}
+      else if(P.sht==2){const per=1/(.6+P.shs*2.4),ph=(t%per)/per,i=Math.floor(t/per),e=Math.exp(-ph*7)*Math.cos(ph*28);x=hsh(i)*e*1.6;y=hsh(i+.37)*e*1.6;r=hsh(i+.71)*e*1.4}
+      else{const tt=t*f*.5;x=nz(tt,1.3);y=nz(tt*1.13,4.1);r=nz(tt*.9,7.7)}
+      z=1+a*.09;
+      H.pass(PS,C,{s:src,off:[x*a*.035,y*a*.035*W/Hh],asp:[W/Hh,1],ang:r*a*.045,zoom:z});
+      src=C.t;
+    }
     H.pass(PA,B,{cur:src,acc:A.t,a:info.fresh?1:1-k,mode:info.fresh?0:P.mode,decay:k});
     [A,B]=[B,A];
     H.pass(PO,null,{cur:src,acc:A.t,sharp:P.sharp,boost:P.boost});
