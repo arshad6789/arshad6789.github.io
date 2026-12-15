@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Golden glow</title>
+<meta name="claude:search" content="A video effect tool that adds a golden yellow glow, bloom and warm haze to a video in the browser, like the trending golden-hour reel edit. Upload a clip, pick a preset or tune glow colour, strength, spread and flicker, then export an MP4 with sound. Dark interface with a big live preview.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f0e0c;--card:#1a1916;--ink:#f3efe6;--mute:#a19c90;--line:#2e2c27;--acc:#ffc23d;--accInk:#1a1204}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{max-width:1240px;margin:auto;padding:20px 16px 4px;display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.top h1{font:400 clamp(38px,6vw,56px)/1 Anton,Impact,sans-serif;margin:0;letter-spacing:.01em;text-transform:uppercase;color:var(--acc)}
+.top p{margin:6px 0 0;color:var(--mute);max-width:60ch}
+.top a{margin-left:auto;color:var(--mute);font-size:14px}
+main{max-width:1240px;margin:auto;padding:14px 16px 48px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start}.stage{position:sticky;top:12px}}
+.screen{position:relative;background:#000;border-radius:18px;overflow:hidden;display:grid;place-items:center;min-height:min(70vh,560px)}
+#cv{display:block;max-width:100%;max-height:72vh;width:auto;height:auto}
+.drop{position:absolute;inset:0;display:grid;place-items:center;text-align:center;cursor:pointer;padding:24px;background:radial-gradient(circle at 50% 42%,#4a3510,#0f0e0c 70%)}
+.drop svg{width:min(260px,70%);height:auto}
+.drop b{display:block;font:400 30px/1.1 Anton,Impact,sans-serif;text-transform:uppercase;margin-top:12px}
+.drop span{color:#cfc9bb;font-size:14px}
+.screen.drag .drop{outline:3px dashed var(--acc);outline-offset:-12px}
+.ctl{display:flex;gap:10px;align-items:center;margin-top:12px}
+.ctl input{flex:1;accent-color:var(--acc);min-height:40px}
+.tm{color:var(--mute);font-size:13px;white-space:nowrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#cmp[aria-pressed=true],#sound[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+#msg{color:var(--mute);font-size:14px;margin:10px 0 0;min-height:21px}
+#msg.err{color:#ff8f8f}
+</style>
+<header class="top"><div><h1>Golden glow</h1><p>Add a warm yellow glow to any video: lights bloom, highlights turn golden and the whole clip gets that soft sunset haze.</p></div><a id="home" href="/#tools" hidden>← More tools</a></header>
+<main>
+<section class="stage">
+  <div class="screen" id="screen">
+    <canvas id="cv" width="16" height="9" hidden></canvas>
+    <label class="drop" id="drop" for="file"><div><svg viewBox="0 0 260 150" fill="none"><circle cx="130" cy="70" r="46" fill="#ffc23d" opacity=".18"/><circle cx="130" cy="70" r="28" fill="#ffc23d" opacity=".45"/><circle cx="130" cy="70" r="15" fill="#fff3c4"/><g stroke="#ffc23d" stroke-width="4" stroke-linecap="round" opacity=".8"><path d="M130 8v16M130 116v16M68 70h16M176 70h16M86 26l11 11M163 103l11 11M86 114l11-11M163 37l11-11"/></g></svg><b>Add a video</b><span>MP4 or MOV from your phone. Under a minute works best.</span></div></label>
+  </div>
+  <div class="ctl"><button id="play" disabled>Play</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Timeline" disabled><span class="tm" id="tm">0.0 / 0.0 s</span></div>
+  <div class="row"><button id="cmp" aria-pressed="false" disabled>Hold to see original</button><button id="sound" aria-pressed="false">Sound off</button><button id="newv" disabled>Change video</button></div>
+  <p id="msg">Your video stays on your device. Nothing is uploaded.</p>
+</section>
+
+<style>
+aside{display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{font:400 22px/1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:0 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:0 14px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.ct+.ct{margin-top:14px}
+.lb{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute);margin-bottom:4px}
+.lb b{color:var(--ink);font-weight:600}
+.ct input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
+.hint{font-size:13px;color:var(--mute);margin:2px 0 0}
+.sw{width:40px;height:40px;min-height:40px;padding:0;border:2px solid var(--line);border-radius:50%}
+.sw[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.sw.pick{position:relative;overflow:hidden;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);display:inline-block}
+.sw.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.chk{display:flex;gap:8px;align-items:center;min-height:40px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+#make{width:100%;background:var(--acc);color:var(--accInk);border-color:var(--acc);font-size:17px;min-height:52px;margin-top:8px}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+#outv{width:100%;border-radius:12px;margin-top:12px;background:#000;max-height:60vh}
+#save{width:100%;margin-top:10px}
+#saveMsg{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<aside>
+  <section class="card"><h2>Presets</h2><div class="chips" id="presets"></div></section>
+  <section class="card"><h2>Adjust</h2><div id="ctrls"></div></section>
+  <section class="card">
+    <h2>Export</h2>
+    <div class="chips" id="res"><button class="chip" data-r="1080" aria-pressed="true">Full HD</button><button class="chip" data-r="720" aria-pressed="false">720p, faster</button></div>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="keep" checked> Keep the video's sound</label>
+    <button id="make" disabled>Make video</button>
+    <div class="bar" id="barW" hidden><i id="bar"></i></div>
+    <div id="out" hidden>
+      <video id="outv" controls playsinline loop></video>
+      <button id="save">Save video</button>
+      <p id="saveMsg">On iPhone, tap Save Video in the share sheet to put it in Photos.</p>
+    </div>
+  </section>
+</aside>
+</main>
+<video id="v" playsinline muted loop preload="auto" style="position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0"></video>
+<input type="file" id="file" accept="video/*" hidden>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
+<script src="../vfx/vfx.js"></script>
+<script>
+{
+const HD=`#version 300 es
+precision highp float;in vec2 uv;out vec4 o;`;
+const L=`vec3(.2126,.7152,.0722)`;
+let H,P1,P2,P3,lv=[];
+VFX({
+  slug:'golden-glow',
+  controls:[
+    {id:'col',type:'color',label:'Glow colour',value:'#ffc23d',swatches:['#ffc23d','#ffe27a','#ff9e3d','#fff3c4','#ff8fb3','#9fd8ff']},
+    {id:'str',label:'Glow strength',min:0,max:2.5,value:1.3},
+    {id:'th',label:'What glows',min:.05,max:.95,value:.55,fmt:v=>v<.3?'Almost everything':v<.6?'Bright parts':v<.8?'Highlights':'Only lights',hint:'Slide left for more glow, right to glow only the lights'},
+    {id:'spr',label:'Spread',min:0,max:1,value:.6},
+    {id:'tint',label:'Colour the glow',min:0,max:1,value:.85},
+    {id:'warm',label:'Warm tone',min:0,max:1,value:.35},
+    {id:'haze',label:'Golden haze',min:0,max:1,value:.2},
+    {id:'flk',label:'Flicker',min:0,max:1,value:0}
+  ],
+  presets:{
+    'Golden hour':{col:'#ffc23d',str:1.3,th:.55,spr:.6,tint:.85,warm:.35,haze:.2,flk:0},
+    'Dreamy':{col:'#ffe27a',str:1.1,th:.35,spr:.85,tint:.6,warm:.2,haze:.4,flk:0},
+    'Neon gold':{col:'#ffb000',str:2.1,th:.7,spr:.45,tint:1,warm:.15,haze:.05,flk:.15},
+    'Candle':{col:'#ff9e3d',str:1.5,th:.5,spr:.7,tint:.9,warm:.6,haze:.3,flk:.45},
+    'Soft':{col:'#fff3c4',str:.8,th:.5,spr:.5,tint:.4,warm:.15,haze:.1,flk:0}
+  },
+  setup(h){
+    H=h;
+    P1=H.prog(HD+`uniform sampler2D s;uniform vec2 px;uniform float th;
+      void main(){vec3 c=(texture(s,uv+px*vec2(-1,-1)).rgb+texture(s,uv+px*vec2(1,-1)).rgb+texture(s,uv+px*vec2(-1,1)).rgb+texture(s,uv+px*vec2(1,1)).rgb)*.25;
+      float l=dot(c,${L});o=vec4(c*smoothstep(th-.12,th+.12,l),1.);}`);
+    P2=H.prog(HD+`uniform sampler2D s;uniform vec2 d;
+      void main(){vec3 c=texture(s,uv).rgb*.2270270270;
+      c+=(texture(s,uv+d*1.3846153846).rgb+texture(s,uv-d*1.3846153846).rgb)*.3162162162;
+      c+=(texture(s,uv+d*3.2307692308).rgb+texture(s,uv-d*3.2307692308).rgb)*.0702702703;o=vec4(c,1.);}`);
+    P3=H.prog(HD+`uniform sampler2D s,b0,b1,b2,b3;uniform vec3 col;uniform float str,tint,warm,haze,w1,w2,w3;
+      void main(){vec3 c=texture(s,uv).rgb;
+      vec3 g=texture(b0,uv).rgb+texture(b1,uv).rgb*w1+texture(b2,uv).rgb*w2+texture(b3,uv).rgb*w3;
+      g/=(1.+w1+w2+w3)*.45;
+      float gl=dot(g,${L});
+      vec3 tg=mix(g,col*gl*1.5,tint)*str;
+      c*=mix(vec3(1.),vec3(1.07,1.,.84),warm);
+      c=1.-(1.-c)*(1.-clamp(tg,0.,1.));
+      c+=col*haze*.2*(1.-c);
+      o=vec4(clamp(c,0.,1.),1.);}`);
+  },
+  resize(W,Hh){
+    lv.forEach(l=>{l.a.free();l.b.free()});lv=[];
+    for(let i=1;i<=4;i++){const w=W/2**i,h=Hh/2**i;lv.push({a:H.fbo(w,h,true),b:H.fbo(w,h,true),w:Math.max(1,Math.round(w)),h:Math.max(1,Math.round(h))})}
+  },
+  draw(src,W,Hh,P,info){
+    const fl=P.flk?1+P.flk*.35*(Math.sin(info.t*23.1)*.5+Math.sin(info.t*7.3+1.3)*.5):1;
+    const step=1+P.spr*1.6;
+    let prev=src,pw=W,ph=Hh;
+    lv.forEach((l,i)=>{
+      H.pass(P1,l.a,{s:prev,px:[.5/pw,.5/ph],th:i===0?P.th:-1});
+      H.pass(P2,l.b,{s:l.a.t,d:[step/l.w,0]});
+      H.pass(P2,l.a,{s:l.b.t,d:[0,step/l.h]});
+      prev=l.a.t;pw=l.w;ph=l.h;
+    });
+    const s=P.spr;
+    H.pass(P3,null,{s:src,b0:lv[0].a.t,b1:lv[1].a.t,b2:lv[2].a.t,b3:lv[3].a.t,col:VFX.hex(P.col),str:P.str*fl,tint:P.tint,warm:P.warm,haze:P.haze,w1:.6+s*.8,w2:.3+s*1.4,w3:.1+s*1.8});
+  }
+});
+
+}
+</script>
+</body>
+</html>

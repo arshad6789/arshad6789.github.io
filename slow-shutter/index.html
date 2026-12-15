@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slow shutter</title>
+<meta name="claude:search" content="A slow shutter video effect tool like CapCut: moving parts of a video leave motion-blur ghosts or long-exposure light trails. Upload a clip, choose motion blur or light trails, set trail length, subject sharpness and slow-motion speed, then export an MP4. Dark interface with a big live preview.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f0e0c;--card:#1a1916;--ink:#f3efe6;--mute:#a19c90;--line:#2e2c27;--acc:#8fd3ff;--accInk:#04121c}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{max-width:1240px;margin:auto;padding:20px 16px 4px;display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.top h1{font:400 clamp(38px,6vw,56px)/1 Anton,Impact,sans-serif;margin:0;letter-spacing:.01em;text-transform:uppercase;color:var(--acc)}
+.top p{margin:6px 0 0;color:var(--mute);max-width:60ch}
+.top a{margin-left:auto;color:var(--mute);font-size:14px}
+main{max-width:1240px;margin:auto;padding:14px 16px 48px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start}.stage{position:sticky;top:12px}}
+.screen{position:relative;background:#000;border-radius:18px;overflow:hidden;display:grid;place-items:center;min-height:min(70vh,560px)}
+#cv{display:block;max-width:100%;max-height:72vh;width:auto;height:auto}
+.drop{position:absolute;inset:0;display:grid;place-items:center;text-align:center;cursor:pointer;padding:24px;background:radial-gradient(circle at 50% 42%,#10324a,#0f0e0c 70%)}
+.drop svg{width:min(260px,70%);height:auto}
+.drop b{display:block;font:400 30px/1.1 Anton,Impact,sans-serif;text-transform:uppercase;margin-top:12px}
+.drop span{color:#cfc9bb;font-size:14px}
+.screen.drag .drop{outline:3px dashed var(--acc);outline-offset:-12px}
+.ctl{display:flex;gap:10px;align-items:center;margin-top:12px}
+.ctl input{flex:1;accent-color:var(--acc);min-height:40px}
+.tm{color:var(--mute);font-size:13px;white-space:nowrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#cmp[aria-pressed=true],#sound[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+#msg{color:var(--mute);font-size:14px;margin:10px 0 0;min-height:21px}
+#msg.err{color:#ff8f8f}
+</style>
+<header class="top"><div><h1>Slow shutter</h1><p>The CapCut slow-shutter look: movement smears into dreamy motion blur or long-exposure light trails, while the rest of the frame stays put.</p></div><a id="home" href="/#tools" hidden>← More tools</a></header>
+<main>
+<section class="stage">
+  <div class="screen" id="screen">
+    <canvas id="cv" width="16" height="9" hidden></canvas>
+    <label class="drop" id="drop" for="file"><div><svg viewBox="0 0 260 150" fill="none" stroke-linecap="round"><g stroke="#8fd3ff" stroke-width="10"><path d="M40 75h60" opacity=".15"/><path d="M70 75h60" opacity=".3"/><path d="M100 75h60" opacity=".55"/></g><circle cx="190" cy="75" r="26" fill="#8fd3ff"/><circle cx="150" cy="75" r="26" fill="#8fd3ff" opacity=".35"/><circle cx="112" cy="75" r="26" fill="#8fd3ff" opacity=".15"/></svg><b>Add a video</b><span>MP4 or MOV from your phone. Under a minute works best.</span></div></label>
+  </div>
+  <div class="ctl"><button id="play" disabled>Play</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Timeline" disabled><span class="tm" id="tm">0.0 / 0.0 s</span></div>
+  <div class="row"><button id="cmp" aria-pressed="false" disabled>Hold to see original</button><button id="sound" aria-pressed="false">Sound off</button><button id="newv" disabled>Change video</button></div>
+  <p id="msg">Your video stays on your device. Nothing is uploaded.</p>
+</section>
+
+<style>
+aside{display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{font:400 22px/1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:0 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:0 14px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.ct+.ct{margin-top:14px}
+.lb{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute);margin-bottom:4px}
+.lb b{color:var(--ink);font-weight:600}
+.ct input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
+.hint{font-size:13px;color:var(--mute);margin:2px 0 0}
+.sw{width:40px;height:40px;min-height:40px;padding:0;border:2px solid var(--line);border-radius:50%}
+.sw[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.sw.pick{position:relative;overflow:hidden;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);display:inline-block}
+.sw.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.chk{display:flex;gap:8px;align-items:center;min-height:40px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+#make{width:100%;background:var(--acc);color:var(--accInk);border-color:var(--acc);font-size:17px;min-height:52px;margin-top:8px}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+#outv{width:100%;border-radius:12px;margin-top:12px;background:#000;max-height:60vh}
+#save{width:100%;margin-top:10px}
+#saveMsg{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<aside>
+  <section class="card"><h2>Presets</h2><div class="chips" id="presets"></div></section>
+  <section class="card"><h2>Adjust</h2><div id="ctrls"></div></section>
+  <section class="card">
+    <h2>Export</h2>
+    <div class="chips" id="res"><button class="chip" data-r="1080" aria-pressed="true">Full HD</button><button class="chip" data-r="720" aria-pressed="false">720p, faster</button></div>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="keep" checked> Keep the video's sound</label>
+    <button id="make" disabled>Make video</button>
+    <div class="bar" id="barW" hidden><i id="bar"></i></div>
+    <div id="out" hidden>
+      <video id="outv" controls playsinline loop></video>
+      <button id="save">Save video</button>
+      <p id="saveMsg">On iPhone, tap Save Video in the share sheet to put it in Photos.</p>
+    </div>
+  </section>
+</aside>
+</main>
+<video id="v" playsinline muted loop preload="auto" style="position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0"></video>
+<input type="file" id="file" accept="video/*" hidden>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
+<script src="../vfx/vfx.js"></script>
+<script>
+{
+const HD=`#version 300 es
+precision highp float;in vec2 uv;out vec4 o;`;
+let H,PA,PO,A,B;
+VFX({
+  slug:'slow-shutter',sub:2,
+  controls:[
+    {id:'mode',type:'chips',label:'Trail style',value:0,options:[[0,'Motion blur'],[1,'Light trails']],hint:'Light trails keeps only the bright streaks, like a long-exposure photo'},
+    {id:'trail',label:'Trail length',min:.03,max:1.5,value:.3,fmt:v=>v.toFixed(2)+' s'},
+    {id:'sharp',label:'Keep subject sharp',min:0,max:.9,value:.15},
+    {id:'boost',label:'Brightness',min:0,max:.6,value:.05},
+    {id:'speed',type:'chips',label:'Speed',value:1,options:[[1,'Normal'],[.75,'0.75×'],[.5,'Slow-mo 0.5×'],[.25,'0.25×']],hint:'Slowed videos are exported without sound'}
+  ],
+  presets:{
+    'Dreamy blur':{mode:0,trail:.3,sharp:.15,boost:.05,speed:1},
+    'Ghost dance':{mode:0,trail:.6,sharp:.45,boost:.08,speed:1},
+    'Light trails':{mode:1,trail:.9,sharp:0,boost:.12,speed:1},
+    'Slow-mo smear':{mode:0,trail:.45,sharp:.2,boost:.05,speed:.5},
+    'Subtle':{mode:0,trail:.1,sharp:.3,boost:0,speed:1}
+  },
+  setup(h){
+    H=h;
+    PA=H.prog(HD+`uniform sampler2D cur,acc;uniform float a,mode,decay;
+      void main(){vec3 c=texture(cur,uv).rgb,p=texture(acc,uv).rgb;
+      vec3 r=mode<.5?mix(p,c,a):max(p*decay,c);o=vec4(r,1.);}`);
+    PO=H.prog(HD+`uniform sampler2D cur,acc;uniform float sharp,boost;
+      void main(){vec3 c=mix(texture(acc,uv).rgb,texture(cur,uv).rgb,sharp)*(1.+boost);
+      c=c/(1.+max(vec3(0.),c-1.));o=vec4(clamp(c,0.,1.),1.);}`);
+  },
+  resize(W,Hh){if(A){A.free();B.free()}A=H.fbo(W,Hh,true);B=H.fbo(W,Hh,true)},
+  draw(src,W,Hh,P,info){
+    const tau=Math.max(.01,P.trail),k=Math.exp(-info.dt/tau);
+    H.pass(PA,B,{cur:src,acc:A.t,a:info.fresh?1:1-k,mode:info.fresh?0:P.mode,decay:k});
+    [A,B]=[B,A];
+    H.pass(PO,null,{cur:src,acc:A.t,sharp:P.sharp,boost:P.boost});
+  }
+});
+
+}
+</script>
+</body>
+</html>
