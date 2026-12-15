@@ -108,17 +108,20 @@ aside{display:grid;gap:14px}
    then the vintage look (film/faded/bw/sepia: grain, light leak, flicker, dust, vignette) and a date stamp. */
 const HD=`#version 300 es
 precision highp float;in vec2 uv;out vec4 o;`;
-let H,PC,PO,Hold,Prev,stampT,stampKey='',SW=0,SH=0;
+let H,PC,PO,PT,PA,Hold,Prev,Sh,AcA,AcB,stampT,stampKey='',SW=0,SH=0;
+const nz=(t,s)=>Math.sin(t*1.1+s)*.5+Math.sin(t*2.3+s*1.7)*.3+Math.sin(t*4.7+s*2.9)*.2;
 const rnd=i=>{const x=Math.sin(i*12.9898+78.233)*43758.5453;return(x-Math.floor(x))*2-1};
 const LOOKS={none:0,film:1,faded:2,bw:3,sepia:4};
 const today=(()=>{const d=new Date();return`'${String(d.getFullYear()).slice(2)} ${String(d.getMonth()+1).padStart(2,'0')} ${String(d.getDate()).padStart(2,'0')}`})();
 VFX({
   slug:'shutter',sub:1,
   controls:[
-    {id:'steps',label:'Shutter steps',min:4,max:30,step:1,value:11,fmt:v=>v>=30?'Smooth':v+' per second',hint:'11 steps a second is the Photo recap stop-motion feel, 30 is smooth'},
-    {id:'shake',label:'Step shake',min:0,max:1,value:.35,hint:'Each step jumps to a new handheld position'},
+    {id:'steps',label:'Playback',min:4,max:30,step:1,value:30,fmt:v=>v>=30?'Smooth video':v+' steps a second',hint:'Smooth plays as normal video. Slide left for the Photo recap stop-motion steps'},
+    {id:'shake',label:'Handheld shake',min:0,max:1,value:.35,hint:'A smooth handheld drift in smooth video, a jump on every step in stop-motion'},
+    {id:'shs',label:'Shake speed',min:.1,max:1,value:.5},
     {id:'tilt',label:'Tilt sway',min:0,max:1,value:0},
-    {id:'echo',label:'Shutter echo',min:0,max:1,value:.2,hint:'Double-exposes the previous step, like a slow shutter between frames'},
+    {id:'echo',label:'Shutter trail',min:0,max:1,value:.45,hint:'Movement leaves a soft fading trail, like a slow shutter'},
+    {id:'edgeT',label:'Trail mostly at the edges',min:0,max:1,value:.5,hint:'Keeps the person in the middle clearer, like the reference'},
     {id:'hit',type:'chips',label:'Hits',value:0,options:[[0,'Off'],[1,'Flash'],[2,'Bounce'],[3,'Flash + bounce']]},
     {id:'every',label:'Hit every',min:.4,max:3,step:.05,value:1.83,fmt:v=>v.toFixed(2)+' s',hint:'1.83 s matches the Photo recap timing; set it to your song\'s beat'},
     {id:'hitA',label:'Hit strength',min:.1,max:1,value:.55},
@@ -129,20 +132,23 @@ VFX({
     {id:'speed',type:'chips',label:'Speed',value:1,options:[[1,'Normal'],[.75,'0.75×'],[.5,'Slow-mo 0.5×']],hint:'Slowed videos are exported without sound'}
   ],
   presets:{
-    'Recap shutter':{steps:11,shake:.35,tilt:0,echo:.2,hit:0,look:'film',lookA:.7,stamp:0,speed:1},
-    'Shaky stop-motion':{steps:8,shake:.75,tilt:.2,echo:.3,hit:0,look:'film',lookA:.55,stamp:0,speed:1},
-    'Film + date':{steps:11,shake:.3,tilt:0,echo:.15,hit:1,every:1.83,hitA:.45,look:'film',lookA:.8,stamp:1,speed:1},
-    '90s camcorder':{steps:15,shake:.2,tilt:.15,echo:.1,hit:0,look:'faded',lookA:.8,stamp:1,speed:1},
-    'B&W flash':{steps:10,shake:.4,tilt:0,echo:.25,hit:1,every:1.2,hitA:.6,look:'bw',lookA:.8,stamp:0,speed:1},
-    'Beat bounce':{steps:12,shake:.3,tilt:.3,echo:.15,hit:3,every:.9,hitA:.6,look:'film',lookA:.5,stamp:0,speed:1},
-    'Sepia memories':{steps:9,shake:.35,tilt:0,echo:.3,hit:0,look:'sepia',lookA:.75,stamp:1,speed:1},
-    'Clean steps':{steps:11,shake:.3,tilt:0,echo:0,hit:0,look:'none',lookA:.7,stamp:0,speed:1}
+    'Smooth shutter':{steps:30,shake:.35,shs:.5,tilt:0,echo:.45,edgeT:.5,hit:0,look:'film',lookA:.6,stamp:0,speed:1},
+    'Dreamy film':{steps:30,shake:.25,shs:.35,tilt:.15,echo:.6,edgeT:.4,hit:0,look:'film',lookA:.75,stamp:1,speed:1},
+    'Shaky cam':{steps:30,shake:.7,shs:.7,tilt:.2,echo:.4,edgeT:.6,hit:0,look:'film',lookA:.5,stamp:0,speed:1},
+    'Sepia memories':{steps:30,shake:.35,shs:.5,tilt:0,echo:.55,edgeT:.6,hit:0,look:'sepia',lookA:.75,stamp:0,speed:1},
+    'B&W flash':{steps:30,shake:.4,shs:.6,tilt:0,echo:.45,edgeT:.5,hit:1,every:1.2,hitA:.55,look:'bw',lookA:.8,stamp:0,speed:1},
+    '90s camcorder':{steps:30,shake:.25,shs:.6,tilt:.15,echo:.3,edgeT:.3,hit:0,look:'faded',lookA:.8,stamp:1,speed:1},
+    'Beat bounce':{steps:30,shake:.3,shs:.5,tilt:.3,echo:.4,edgeT:.5,hit:3,every:.9,hitA:.6,look:'film',lookA:.5,stamp:0,speed:1},
+    'Stop-motion (Photo recap)':{steps:11,shake:.35,tilt:0,echo:.2,edgeT:0,hit:0,look:'film',lookA:.7,stamp:0,speed:1}
   },
   setup(h){
     H=h;
     PC=H.prog(HD+`uniform sampler2D s;void main(){o=vec4(texture(s,uv).rgb,1.);}`);
+    PT=H.prog(HD+`uniform sampler2D s;uniform vec2 off,asp;uniform float ang,zoom;
+      void main(){vec2 p=(uv-.5)*asp;float c=cos(ang),q=sin(ang);p=mat2(c,q,-q,c)*p/zoom;o=vec4(texture(s,p/asp+.5-off).rgb,1.);}`);
+    PA=H.prog(HD+`uniform sampler2D cur,acc;uniform float a;void main(){o=vec4(mix(texture(acc,uv).rgb,texture(cur,uv).rgb,a),1.);}`);
     PO=H.prog(HD+`uniform sampler2D hold,prev,stamp;
-      uniform vec2 res,off,leak;uniform float ang,zoom,echo,flash,look,la,step,t,stampOn,leakA,flick;
+      uniform vec2 res,leak;uniform float em,echo,flash,look,la,step,t,stampOn,leakA,flick;
       float h1(float n){return fract(sin(n)*43758.5453);}
       float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       vec3 scr(vec3 a,vec3 b,float k){return mix(a,1.-(1.-a)*(1.-b),k);}
@@ -150,8 +156,8 @@ VFX({
       float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
       void main(){
         vec2 asp=vec2(res.x/res.y,1.);
-        vec2 p=(uv-.5)*asp;float c=cos(ang),q=sin(ang);p=mat2(c,q,-q,c)*p/zoom;vec2 u=p/asp+.5-off;
-        vec3 col=mix(texture(hold,u).rgb,texture(prev,u).rgb,echo);
+        float rr=length((uv-.5)*asp)/length(asp*.5);
+        vec3 col=mix(texture(hold,uv).rgb,texture(prev,uv).rgb,echo*mix(1.-em,1.,smoothstep(.2,.85,rr)));
         if(look>.5){
           float a=la;
           if(look>2.5&&look<3.5)col=vec3(lum(col));
@@ -172,25 +178,37 @@ VFX({
         o=vec4(clamp(col,0.,1.),1.);}`);
   },
   resize(W,Hh){
-    if(Hold){Hold.free();Prev.free()}Hold=H.fbo(W,Hh,false);Prev=H.fbo(W,Hh,false);SW=W;SH=Hh;this.last=null;stampKey='';
+    if(Hold){[Hold,Prev,Sh,AcA,AcB].forEach(x=>x.free())}Hold=H.fbo(W,Hh,false);Prev=H.fbo(W,Hh,false);Sh=H.fbo(W,Hh,false);AcA=H.fbo(W,Hh,true);AcB=H.fbo(W,Hh,true);SW=W;SH=Hh;this.last=null;stampKey='';
   },
   draw(src,W,Hh,P,info){
-    const gl=H.gl,t=info.t||0,steps=+P.steps;
-    const st=steps>=30?Math.round(t*60):Math.floor(t*steps+1e-6);
-    if(info.fresh||this.last==null||st!==this.last){
-      if(info.fresh||this.last==null)H.pass(PC,Prev,{s:src});else H.pass(PC,Prev,{s:Hold.t});
-      H.pass(PC,Hold,{s:src});this.last=st;
-    }
-    /* step pose (shake), sway (tilt), hits (flash / bounce) */
-    const A=+P.shake,smooth=steps>=30;
-    let dx=rnd(st)*.012*A*1.4,dy=rnd(st+99.7)*.012*A*1.4,ang=rnd(st+7.3)*.012*A*1.4;
+    const gl=H.gl,t=info.t||0,steps=+P.steps,smooth=steps>=30,A=+P.shake;
+    const st=smooth?Math.round(t*60):Math.floor(t*steps+1e-6);
+    let dx,dy,ang;
+    if(smooth){const f=(1.5+(+P.shs||.5)*9)*t;dx=nz(f,1.3)*.016*A;dy=nz(f*1.13,4.1)*.016*A;ang=nz(f*.9,7.7)*.016*A}
+    else{dx=rnd(st)*.012*A*1.4;dy=rnd(st+99.7)*.012*A*1.4;ang=rnd(st+7.3)*.012*A*1.4}
     if(P.tilt>0)ang+=Math.sin(t*2.1)*.05*P.tilt;
     let zoom=1,flash=0;const hit=+P.hit;
     if(hit){const per=+P.every,since=t%per,k=+P.hitA;
       if(hit&2)zoom*=1+.07*k*Math.exp(-since/.09);
       if(hit&1&&since<.4&&t>per*.5)flash=(.85*k+.15)*Math.exp(-since/.07);}
-    const over=1+Math.abs(ang)*1.4+2.2*Math.max(Math.abs(dx),Math.abs(dy));
-    zoom*=over;
+    zoom*=1+Math.abs(ang)*1.4+2.2*Math.max(Math.abs(dx),Math.abs(dy))+(smooth?.03*A:0);
+    const pose={off:[dx,dy],asp:[W/Hh,1],ang,zoom};
+    let base,trail,em;
+    if(smooth){
+      /* shake first, so camera movement smears into the shutter trail too */
+      H.pass(PT,Sh,{s:src,...pose});
+      const tau=.04+(+P.echo)*.42,dt=info.dt||0;
+      if(info.fresh||this.last==null)H.pass(PC,AcB,{s:Sh.t});
+      else if(dt>0)H.pass(PA,AcB,{cur:Sh.t,acc:AcA.t,a:1-Math.exp(-dt/tau)});
+      if(info.fresh||this.last==null||dt>0)[AcA,AcB]=[AcB,AcA];
+      this.last=st;base=Sh.t;trail=AcA.t;em=+P.edgeT;
+    }else{
+      if(info.fresh||this.last==null||st!==this.last){
+        if(info.fresh||this.last==null)H.pass(PC,Prev,{s:src});else H.pass(PT,Prev,{s:Hold.t,...this.pose});
+        H.pass(PC,Hold,{s:src});this.last=st;
+      }
+      this.pose=pose;H.pass(PT,Sh,{s:Hold.t,...pose});base=Sh.t;trail=Prev.t;em=0;
+    }
     /* look parameters, recomputed per step so grain and dust jump like film */
     const L=LOOKS[P.look]||0,a=+P.lookA,lst=steps>=30?Math.floor(t*24):st;
     const leak=[.85+.12*Math.sin(t*1.1),1-(.1+.08*Math.cos(t*.8))];
@@ -202,7 +220,7 @@ VFX({
       g.fillStyle='#ff8a2a';g.shadowColor='rgba(255,110,30,.9)';g.shadowBlur=W*.008;g.globalAlpha=.92;g.fillText(P.stampTxt||'',W*.94,Hh*.92);
       if(!stampT)stampT=H.tex();gl.bindTexture(gl.TEXTURE_2D,stampT);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);}}
-    H.pass(PO,null,{hold:Hold.t,prev:Prev.t,stamp:stampT||Hold.t,res:[W,Hh],off:[dx,dy],ang,zoom,echo:+P.echo*.45,flash,look:L,la:a,step:lst,t,stampOn:+P.stamp&&stampT?1:0,leak,leakA,flick});
+    H.pass(PO,null,{hold:base,prev:trail,stamp:stampT||Hold.t,res:[W,Hh],em,echo:smooth?Math.min(.85,+P.echo*.9):+P.echo*.45,flash,look:L,la:a,step:lst,t,stampOn:+P.stamp&&stampT?1:0,leak,leakA,flick});
   }
 });
 
