@@ -120,7 +120,7 @@ VFX({
     {id:'shake',label:'Handheld shake',min:0,max:1,value:.35,hint:'A smooth handheld drift in smooth video, a jump on every step in stop-motion'},
     {id:'shs',label:'Shake speed',min:.1,max:1,value:.5},
     {id:'tilt',label:'Tilt sway',min:0,max:1,value:0},
-    {id:'echo',label:'Shutter trail',min:0,max:1,value:.45,hint:'Movement leaves a soft fading trail, like a slow shutter'},
+    {id:'echo',label:'Slow shutter trail',min:0,max:1,value:.6,hint:'Movement leaves a soft fading trail, like a slow shutter'},
     {id:'edgeT',label:'Trail mostly at the edges',min:0,max:1,value:.5,hint:'Keeps the person in the middle clearer, like the reference'},
     {id:'eblur',label:'Edge blur',min:0,max:1,value:.3,hint:'Dreamy smear around the edges of the frame'},
     {id:'hit',type:'chips',label:'Hits',value:0,options:[[0,'Off'],[1,'Flash'],[2,'Bounce'],[3,'Flash + bounce']]},
@@ -133,7 +133,7 @@ VFX({
     {id:'speed',type:'chips',label:'Speed',value:1,options:[[1,'Normal'],[.75,'0.75×'],[.5,'Slow-mo 0.5×']],hint:'Slowed videos are exported without sound'}
   ],
   presets:{
-    'Like the reference':{steps:30,shake:.2,shs:.45,tilt:0,echo:.65,edgeT:.75,eblur:.6,hit:0,look:'sepia',lookA:.7,stamp:0,speed:1},
+    'Like the reference':{steps:30,shake:.2,shs:.45,tilt:0,echo:.78,edgeT:.3,eblur:.55,hit:0,look:'sepia',lookA:.7,stamp:0,speed:1},
     'Smooth shutter':{eblur:.3,steps:30,shake:.35,shs:.5,tilt:0,echo:.45,edgeT:.5,hit:0,look:'film',lookA:.6,stamp:0,speed:1},
     'Dreamy film':{eblur:.3,steps:30,shake:.25,shs:.35,tilt:.15,echo:.6,edgeT:.4,hit:0,look:'film',lookA:.75,stamp:1,speed:1},
     'Shaky cam':{eblur:.3,steps:30,shake:.7,shs:.7,tilt:.2,echo:.4,edgeT:.6,hit:0,look:'film',lookA:.5,stamp:0,speed:1},
@@ -203,7 +203,7 @@ VFX({
     if(smooth){
       /* shake first, so camera movement smears into the shutter trail too */
       H.pass(PT,Sh,{s:src,...pose});
-      const tau=.04+(+P.echo)*.42,dt=info.dt||0;
+      const tau=.05+(+P.echo)*.6,dt=info.dt||0;
       if(info.fresh||this.last==null)H.pass(PC,AcB,{s:Sh.t});
       else if(dt>0)H.pass(PA,AcB,{cur:Sh.t,acc:AcA.t,a:1-Math.exp(-dt/tau)});
       if(info.fresh||this.last==null||dt>0)[AcA,AcB]=[AcB,AcA];
@@ -226,7 +226,7 @@ VFX({
       g.fillStyle='#ff8a2a';g.shadowColor='rgba(255,110,30,.9)';g.shadowBlur=W*.008;g.globalAlpha=.92;g.fillText(P.stampTxt||'',W*.94,Hh*.92);
       if(!stampT)stampT=H.tex();gl.bindTexture(gl.TEXTURE_2D,stampT);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);}}
-    H.pass(PO,null,{hold:base,prev:trail,eb:+P.eblur,stamp:stampT||Hold.t,res:[W,Hh],em,echo:smooth?Math.min(.85,+P.echo*.9):+P.echo*.45,flash,look:L,la:a,step:lst,t,stampOn:+P.stamp&&stampT?1:0,leak,leakA,flick});
+    H.pass(PO,null,{hold:base,prev:trail,eb:+P.eblur,stamp:stampT||Hold.t,res:[W,Hh],em,echo:smooth?Math.min(.92,+P.echo*1.12):+P.echo*.45,flash,look:L,la:a,step:lst,t,stampOn:+P.stamp&&stampT?1:0,leak,leakA,flick});
   }
 });
 
