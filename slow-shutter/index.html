@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Slow shutter</title>
-<meta name="claude:search" content="A slow shutter video effect tool like CapCut: moving parts of a video leave motion-blur ghosts or long-exposure light trails. Upload a clip, choose motion blur or light trails, set trail length, subject sharpness and slow-motion speed, then export an MP4. Dark interface with a big live preview.">
+<meta name="claude:search" content="A slow shutter video effect tool recreating the famous CapCut long-exposure edit: optical-flow motion streaks, fading ghost trails, a sharp centre and smeared edges, with optional sepia and camera shake. Upload a clip, pick a preset or tune shutter duration, fade, trail intensity, ghosting and motion sensitivity, then export an MP4 at the original quality with sound.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -41,7 +41,7 @@ main{max-width:1240px;margin:auto;padding:14px 16px 48px;display:grid;gap:18px;g
 #msg{color:var(--mute);font-size:14px;margin:10px 0 0;min-height:21px}
 #msg.err{color:#ff8f8f}
 </style>
-<header class="top"><div><h1>Slow shutter</h1><p>The CapCut slow-shutter look: movement smears into dreamy motion blur or long-exposure light trails. Add camera shake for the shaky shutter edit.</p></div><a id="home" href="/#tools" hidden>← More tools</a></header>
+<header class="top"><div><h1>Slow shutter</h1><p>The famous CapCut slow-shutter look: moving people and a moving camera leave smooth long-exposure streaks and see-through ghosts, while the subject in the middle stays crisp.</p></div><a id="home" href="/#tools" hidden>← More tools</a></header>
 <main>
 <section class="stage">
   <div class="screen" id="screen">
@@ -83,7 +83,7 @@ aside{display:grid;gap:14px}
   <section class="card"><h2>Adjust</h2><div id="ctrls"></div></section>
   <section class="card">
     <h2>Export</h2>
-    <div class="chips" id="res"><button class="chip" data-r="1080" aria-pressed="true">Full HD</button><button class="chip" data-r="720" aria-pressed="false">720p, faster</button></div>
+    <div class="chips" id="res"><button class="chip" data-r="orig" aria-pressed="true">Original quality</button><button class="chip" data-r="1080" aria-pressed="false">Full HD</button><button class="chip" data-r="720" aria-pressed="false">720p, faster</button></div><p class="hint">Keeps your video's resolution, frame rate and sound.</p>
     <label class="chk" style="margin-top:8px"><input type="checkbox" id="keep" checked> Keep the video's sound</label>
     <button id="make" disabled>Make video</button>
     <div class="bar" id="barW" hidden><i id="bar"></i></div>
@@ -101,59 +101,137 @@ aside{display:grid;gap:14px}
 <script src="../vfx/vfx.js"></script>
 <script>
 {
+/* Slow shutter: optical-flow streaks + motion-aware long-exposure buffer.
+   Per frame: luma pyramid -> pyramidal Lucas-Kanade flow (prev->cur) -> smoothed flow ->
+   streak = current frame integrated along its motion path (continuous, not stepped) ->
+   exposure buffer = decaying blend of streaks, refreshed fast where nothing changed ->
+   output = current frame mixed with the exposure, less in the centre (subject), plus edge smear. */
 const HD=`#version 300 es
 precision highp float;in vec2 uv;out vec4 o;`;
-let H,PA,PO,PS,A,B,C;
+const LUM=`vec3(.2126,.7152,.0722)`;
+const DEC=`vec2 dec(vec4 t){return (t.xy-.5)*.25;}`;
+let H,PG,PD,PK,PB,PSt,PA,PO,PS;
+let A,B,Cs,Sk,lev=[],F=[],Fs,Ft;
 const hsh=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return(x-Math.floor(x))*2-1};
 const nz=(t,s)=>Math.sin(t*1.1+s)*.5+Math.sin(t*2.3+s*1.7)*.3+Math.sin(t*4.7+s*2.9)*.2;
 VFX({
-  slug:'slow-shutter',sub:2,
+  slug:'slow-shutter',sub:1,
   controls:[
-    {id:'mode',type:'chips',label:'Trail style',value:0,options:[[0,'Motion blur'],[1,'Light trails']],hint:'Light trails keeps only the bright streaks, like a long-exposure photo'},
-    {id:'trail',label:'Trail length',min:.03,max:1.5,value:.3,fmt:v=>v.toFixed(2)+' s'},
-    {id:'sharp',label:'Keep subject sharp',min:0,max:.9,value:.15},
-    {id:'boost',label:'Brightness',min:0,max:.6,value:.05},
+    {id:'mode',type:'chips',label:'Trail style',value:0,options:[[0,'Long exposure'],[1,'Light trails']],hint:'Light trails keeps only the brightest streaks'},
+    {id:'shut',label:'Shutter duration',min:.25,max:4,value:1.6,fmt:v=>v.toFixed(1)+' frames',hint:'How long each frame is exposed: longer gives longer continuous streaks'},
+    {id:'fade',label:'Fade-out duration',min:.03,max:1.2,value:.28,fmt:v=>v.toFixed(2)+' s',hint:'How long trails linger before fading away'},
+    {id:'inten',label:'Trail intensity',min:0,max:1,value:.85},
+    {id:'ghost',label:'Ghosting strength',min:0,max:1,value:.3,hint:'More gives distinct see-through copies of the subject, less gives smooth streaks'},
+    {id:'sens',label:'Motion sensitivity',min:0,max:1,value:.6,hint:'Higher lets small movements leave trails; lower keeps still areas spotless'},
+    {id:'center',label:'Keep centre sharp',min:0,max:1,value:.75,hint:'The reference keeps the person in the middle crisp while the edges smear'},
+    {id:'edge',label:'Edge smear',min:0,max:1,value:.45},
     {id:'shake',label:'Camera shake',min:0,max:1,value:0,fmt:v=>v<.01?'Off':Math.round(v*100)+'%'},
     {id:'shs',label:'Shake speed',min:.1,max:1,value:.5},
-    {id:'sht',type:'chips',label:'Shake style',value:0,options:[[0,'Handheld'],[1,'Jittery'],[2,'Beat hits']],hint:'Handheld drifts smoothly, jittery snaps every few frames, beat hits kicks then settles'},
+    {id:'sht',type:'chips',label:'Shake style',value:0,options:[[0,'Handheld'],[1,'Jittery'],[2,'Beat hits']]},
+    {id:'look',type:'chips',label:'Colour',value:0,options:[[0,'Original colours'],[1,'Vintage sepia']],hint:'Vintage sepia matches the cream black-and-white grade of the famous CapCut edits'},
+    {id:'boost',label:'Brightness',min:-.2,max:.4,value:0,fmt:v=>(v>0?'+':'')+Math.round(v*100)+'%'},
     {id:'speed',type:'chips',label:'Speed',value:1,options:[[1,'Normal'],[.75,'0.75×'],[.5,'Slow-mo 0.5×'],[.25,'0.25×']],hint:'Slowed videos are exported without sound'}
   ],
   presets:{
-    'Shaky shutter':{mode:0,trail:.22,sharp:.12,boost:.08,speed:1,shake:.55,shs:.55,sht:0},
-    'Jittery shutter':{mode:0,trail:.14,sharp:.2,boost:.06,speed:1,shake:.5,shs:.7,sht:1},
-    'Beat shake':{mode:0,trail:.18,sharp:.25,boost:.1,speed:1,shake:.65,shs:.6,sht:2},
-    'Dreamy blur':{mode:0,trail:.3,sharp:.15,boost:.05,speed:1,shake:0},
-    'Ghost dance':{mode:0,trail:.6,sharp:.45,boost:.08,speed:1,shake:0},
-    'Light trails':{mode:1,trail:.9,sharp:0,boost:.12,speed:1,shake:0},
-    'Slow-mo smear':{mode:0,trail:.45,sharp:.2,boost:.05,speed:.5,shake:0},
-    'Subtle':{mode:0,trail:.1,sharp:.3,boost:0,speed:1,shake:0}
+    'CapCut famous':{mode:0,shut:1.6,fade:.28,inten:.85,ghost:.3,sens:.6,center:.75,edge:.45,shake:0,look:0,boost:0,speed:1},
+    'Famous + sepia':{mode:0,shut:1.6,fade:.28,inten:.85,ghost:.3,sens:.6,center:.75,edge:.45,shake:0,look:1,boost:.04,speed:1},
+    'Dance ghosts':{mode:0,shut:1,fade:.45,inten:.9,ghost:.65,sens:.7,center:.25,edge:.2,shake:0,look:0,boost:0,speed:1},
+    'Silky walk':{mode:0,shut:3,fade:.2,inten:.9,ghost:.1,sens:.6,center:.3,edge:.3,shake:0,look:0,boost:0,speed:1},
+    'Shaky shutter':{mode:0,shut:2,fade:.22,inten:.85,ghost:.2,sens:.6,center:.45,edge:.4,shake:.55,shs:.55,sht:0,look:0,boost:0,speed:1},
+    'Beat shake':{mode:0,shut:1.6,fade:.18,inten:.85,ghost:.25,sens:.6,center:.5,edge:.35,shake:.65,shs:.6,sht:2,look:0,boost:.04,speed:1},
+    'Light trails':{mode:1,shut:2.5,fade:.9,inten:1,ghost:0,sens:.7,center:0,edge:0,shake:0,look:0,boost:.06,speed:1},
+    'Slow-mo smear':{mode:0,shut:2.5,fade:.4,inten:.9,ghost:.2,sens:.6,center:.4,edge:.3,shake:0,look:0,boost:0,speed:.5}
   },
   setup(h){
     H=h;
-    PA=H.prog(HD+`uniform sampler2D cur,acc;uniform float a,mode,decay;
-      void main(){vec3 c=texture(cur,uv).rgb,p=texture(acc,uv).rgb;
-      vec3 r=mode<.5?mix(p,c,a):max(p*decay,c);o=vec4(r,1.);}`);
-    PO=H.prog(HD+`uniform sampler2D cur,acc;uniform float sharp,boost;
-      void main(){vec3 c=mix(texture(acc,uv).rgb,texture(cur,uv).rgb,sharp)*(1.+boost);
-      c=c/(1.+max(vec3(0.),c-1.));o=vec4(clamp(c,0.,1.),1.);}`);
+    PG=H.prog(HD+`uniform sampler2D s;uniform vec2 px;
+      void main(){vec3 c=(texture(s,uv+px*vec2(-1,-1)).rgb+texture(s,uv+px*vec2(1,-1)).rgb+texture(s,uv+px*vec2(-1,1)).rgb+texture(s,uv+px*vec2(1,1)).rgb)*.25;
+      o=vec4(dot(c,${LUM}),0.,0.,1.);}`);
+    PD=H.prog(HD+`uniform sampler2D s;uniform vec2 px;
+      void main(){float l=texture(s,uv-vec2(px.x,0)).r,r=texture(s,uv+vec2(px.x,0)).r,d=texture(s,uv-vec2(0,px.y)).r,u=texture(s,uv+vec2(0,px.y)).r;
+      o=vec4((r-l)*.5,(u-d)*.5,texture(s,uv).r,1.);}`);
+    PK=H.prog(HD+DEC+`uniform sampler2D D0,I1,F;uniform vec2 px;uniform float useF;
+      void main(){vec2 f=useF>.5?dec(texture(F,uv)):vec2(0.);
+      for(int it=0;it<3;it++){float a=1e-4,b=0.,c=1e-4,e=0.,g=0.;
+        for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){vec2 q=uv+vec2(float(i),float(j))*px;vec3 d=texture(D0,q).rgb;
+          float t=texture(I1,q+f).r-d.b;float w=1.-.12*float(abs(i)+abs(j));
+          a+=w*d.r*d.r;b+=w*d.r*d.g;c+=w*d.g*d.g;e+=w*d.r*t;g+=w*d.g*t;}
+        float det=a*c-b*b;if(det<1e-7)break;
+        vec2 dv=-vec2(c*e-b*g,a*g-b*e)/det;dv=clamp(dv,-1.5,1.5);f+=dv*px;}
+      f=clamp(f,-.12,.12);o=vec4(f*4.+.5,0.,1.);}`);
+    PB=H.prog(HD+`uniform sampler2D s;uniform vec2 d;
+      void main(){vec4 c=texture(s,uv)*.2270270270;
+      c+=(texture(s,uv+d*1.3846153846)+texture(s,uv-d*1.3846153846))*.3162162162;
+      c+=(texture(s,uv+d*3.2307692308)+texture(s,uv-d*3.2307692308))*.0702702703;o=c;}`);
+    PSt=H.prog(HD+DEC+`uniform sampler2D s,F;uniform float len,jit;
+      void main(){vec2 f=dec(texture(F,uv))*len;vec3 c=vec3(0.);
+      float o0=fract(sin(dot(uv,vec2(12.9898,78.233)))*43758.5453)*jit;
+      for(int k=0;k<16;k++){float t=(float(k)+o0)/16.;c+=texture(s,uv-f*t).rgb;}
+      o=vec4(c/16.,1.);}`);
+    PA=H.prog(HD+`uniform sampler2D S,cur,acc;uniform float a,ghost,th,mode,decay,fresh;
+      void main(){vec3 c=texture(cur,uv).rgb,s=mix(texture(S,uv).rgb,c,ghost),p=texture(acc,uv).rgb;
+      if(fresh>.5){o=vec4(s,1.);return;}
+      float d=length(p-c),ds=length(s-c);
+      float k=mix(1.,a,smoothstep(th*.4,th,max(d,ds)));
+      vec3 r=mode<.5?mix(p,s,k):max(p*decay,s);
+      o=vec4(r,1.);}`);
+    PO=H.prog(HD+DEC+`uniform sampler2D cur,acc,S,F;uniform float inten,center,edge,asp,boost,look,mode,pop;
+      void main(){vec2 p=(uv-.5)*vec2(asp,1.);float r=length(p)/length(vec2(asp,1.)*.5);
+      vec3 Ac=texture(acc,uv).rgb,c=texture(cur,uv).rgb;
+      float fm=length(dec(texture(F,uv))),mot=max(smoothstep(.0012,.008,fm),smoothstep(.05,.18,length(Ac-c)));
+      if(edge>0.&&mot>.01){vec3 z=vec3(0.);vec2 dir=uv-.5;float s=edge*.16*r*r;for(int k=0;k<12;k++){float t=float(k)/11.;z+=texture(acc,uv-dir*t*s).rgb;}Ac=mix(Ac,z/12.,smoothstep(.2,.8,r)*mot);}
+      float m=smoothstep(.22,.85,r);
+      float w=inten*mix(1.-center,1.,m);
+      vec3 cs=mix(c,texture(S,uv).rgb,.5*inten*(1.-m)*center);
+      vec3 col=mode<.5?mix(cs,Ac,w):max(cs,Ac*inten);
+      float sm=w*max(mot,length(Ac-cs)*3.);col=mix(col,col*col*(3.-2.*col),clamp(pop*sm,0.,1.));
+      col*=1.+boost;
+      if(look>.5){float l=dot(col,${LUM});l=mix(l,smoothstep(.02,.98,l),.6);
+        vec3 tone=mix(vec3(.085,.07,.055),vec3(1.,.955,.86),l);tone+=vec3(.025,.012,0.)*(1.-l)*l*4.;col=tone;
+        col*=1.-.22*smoothstep(.55,1.25,r);}
+      o=vec4(clamp(col,0.,1.),1.);}`);
     PS=H.prog(HD+`uniform sampler2D s;uniform vec2 off,asp;uniform float ang,zoom;
       void main(){vec2 p=(uv-.5)*asp;float c=cos(ang),q=sin(ang);p=mat2(c,q,-q,c)*p/zoom;o=vec4(texture(s,p/asp+.5-off).rgb,1.);}`);
   },
-  resize(W,Hh){if(A){A.free();B.free();C.free()}A=H.fbo(W,Hh,true);B=H.fbo(W,Hh,true);C=H.fbo(W,Hh,false)},
+  resize(W,Hh){
+    [A,B,Cs,Sk,Fs,Ft,...F].forEach(x=>x&&x.free());lev.forEach(l=>{l.g.free();l.d[0].free();l.d[1].free()});
+    A=H.fbo(W,Hh,true);B=H.fbo(W,Hh,true);Cs=H.fbo(W,Hh,false);Sk=H.fbo(W,Hh,false);
+    const base=Math.min(.25,360/Math.max(W,Hh));lev=[];F=[];
+    for(let i=0;i<3;i++){const w=Math.max(8,Math.round(W*base/2**i)),h=Math.max(8,Math.round(Hh*base/2**i));
+      lev.push({w,h,g:H.fbo(w,h,true),d:[H.fbo(w,h,true),H.fbo(w,h,true)]});F.push(H.fbo(w,h,true))}
+    Fs=H.fbo(lev[0].w,lev[0].h,true);Ft=H.fbo(lev[0].w,lev[0].h,true);
+    this.cur=0;this.have=false;
+  },
   draw(src,W,Hh,P,info){
-    const tau=Math.max(.01,P.trail),k=Math.exp(-info.dt/tau);
+    const gl=H.gl;
     if(P.shake>.005){
-      const a=P.shake,f=2+P.shs*14,t=info.t||0;let x,y,r,z;
+      const a=P.shake,f=2+P.shs*14,t=info.t||0;let x,y,r;
       if(P.sht==1){const i=Math.floor(t*f*1.2);x=hsh(i);y=hsh(i+.37);r=hsh(i+.71)}
       else if(P.sht==2){const per=1/(.6+P.shs*2.4),ph=(t%per)/per,i=Math.floor(t/per),e=Math.exp(-ph*7)*Math.cos(ph*28);x=hsh(i)*e*1.6;y=hsh(i+.37)*e*1.6;r=hsh(i+.71)*e*1.4}
       else{const tt=t*f*.5;x=nz(tt,1.3);y=nz(tt*1.13,4.1);r=nz(tt*.9,7.7)}
-      z=1+a*.09;
-      H.pass(PS,C,{s:src,off:[x*a*.035,y*a*.035*W/Hh],asp:[W/Hh,1],ang:r*a*.045,zoom:z});
-      src=C.t;
+      H.pass(PS,Cs,{s:src,off:[x*a*.035,y*a*.035*W/Hh],asp:[W/Hh,1],ang:r*a*.045,zoom:1+a*.09});
+      src=Cs.t;
     }
-    H.pass(PA,B,{cur:src,acc:A.t,a:info.fresh?1:1-k,mode:info.fresh?0:P.mode,decay:k});
-    [A,B]=[B,A];
-    H.pass(PO,null,{cur:src,acc:A.t,sharp:P.sharp,boost:P.boost});
+    const c=this.cur,p=1-c;
+    let prev=src,pw=W,ph=Hh;
+    lev.forEach(l=>{H.pass(PG,l.g,{s:prev,px:[.5/pw,.5/ph]});H.pass(PD,l.d[c],{s:l.g.t,px:[1/l.w,1/l.h]});prev=l.g.t;pw=l.w;ph=l.h});
+    const fresh=info.fresh||!this.have,moved=info.dt>0;
+    if(!fresh&&moved){
+      for(let i=2;i>=0;i--){const l=lev[i];H.pass(PK,F[i],{D0:l.d[p].t,I1:l.g.t,F:i<2?F[i+1].t:Fs.t,px:[1/l.w,1/l.h],useF:i<2?1:0})}
+      H.pass(PB,Ft,{s:F[0].t,d:[1.5/lev[0].w,0]});H.pass(PB,Fs,{s:Ft.t,d:[0,1.5/lev[0].h]});
+      this.cur=p;
+    }else if(fresh){
+      gl.bindFramebuffer(gl.FRAMEBUFFER,Fs.fb);gl.clearColor(.5,.5,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
+      this.cur=p;
+    }
+    this.have=true;
+    H.pass(PSt,Sk,{s:src,F:Fs.t,len:P.shut,jit:1});
+    if(moved||fresh){
+      const tau=Math.max(.01,P.fade),dt=info.dt||1/30,k=Math.exp(-dt/tau),th=.02+(1-P.sens)*.16;
+      H.pass(PA,B,{S:Sk.t,cur:src,acc:A.t,a:1-k,ghost:P.ghost*.6,th,mode:P.mode,decay:k,fresh:fresh?1:0});
+      [A,B]=[B,A];
+    }
+    H.pass(PO,null,{cur:src,acc:A.t,S:Sk.t,F:Fs.t,pop:.7,inten:P.inten,center:P.center,edge:P.edge,asp:W/Hh,boost:P.boost,look:P.look,mode:P.mode});
   }
 });
 

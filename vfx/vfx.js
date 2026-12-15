@@ -42,7 +42,7 @@ function makeGL(canvas){
 const hex=c=>{const n=parseInt(c.slice(1),16);return[(n>>16)/255,((n>>8)&255)/255,(n&255)/255]};
 
 window.VFX=function(FX){
-  const cv=$('cv'),video=$('v'),S={P:{},loaded:false,file:null,orig:false,res:'1080',blob:null,fresh:true,lastT:null};
+  const cv=$('cv'),video=$('v'),S={P:{},loaded:false,file:null,orig:false,res:'orig',blob:null,fresh:true,lastT:null};
   const H=makeGL(cv);
   const msg=(t,err)=>{$('msg').textContent=t;$('msg').classList.toggle('err',!!err)};
   if(!H){$('drop').querySelector('b').textContent='This browser can’t run the effect (WebGL 2 is off).';return}
@@ -91,7 +91,9 @@ window.VFX=function(FX){
   }
   function loop(){
     if(video.paused||S.exporting)return;
-    const next=()=>{draw(true);loop()};
+    const next=(now,meta)=>{
+      if(meta&&meta.mediaTime!=null){if(S.lm&&meta.presentedFrames-S.lm.n===1){const d=meta.mediaTime-S.lm.t;if(d>.004&&d<.2){(S.fd=S.fd||[]).push(d);if(S.fd.length>40)S.fd.shift()}}S.lm={t:meta.mediaTime,n:meta.presentedFrames}}
+      draw(true);loop()};
     if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(next);else requestAnimationFrame(next);
   }
   video.addEventListener('play',()=>{$('play').textContent='Pause';loop()});
@@ -110,7 +112,7 @@ window.VFX=function(FX){
   async function loadFile(f){
     if(!f)return;
     if(!/^video\//.test(f.type)&&!/\.(mp4|mov|m4v|webm)$/i.test(f.name))return msg('That file isn’t a video. Try an MP4 or MOV.',true);
-    msg('Opening video…');S.file=f;S.loaded=false;invalidate();
+    msg('Opening video…');S.file=f;S.loaded=false;S.fd=[];S.lm=null;invalidate();
     if(video.src)URL.revokeObjectURL(video.src);
     video.src=URL.createObjectURL(f);video.load();
     try{
@@ -135,11 +137,13 @@ window.VFX=function(FX){
   /* ---------- export ---------- */
   document.querySelectorAll('#res [data-r]').forEach(b=>b.onclick=()=>{S.res=b.dataset.r;document.querySelectorAll('#res [data-r]').forEach(x=>x.setAttribute('aria-pressed',x===b));invalidate()});
   function invalidate(){if(S.blob){S.blob=null;$('out').hidden=true}}
-  const FPS=30;
+  let FPS=30;
+  function srcFps(){const a=(S.fd||[]).slice().sort((x,y)=>x-y);if(a.length<8)return 30;const f=1/a[a.length>>1];
+    return [24,25,30,48,50,60].reduce((b,x)=>Math.abs(x-f)<Math.abs(b-f)?x:b,30)}
   async function videoCfg(W,H2){
     if(!('VideoEncoder' in window)||!window.Mp4Muxer)return null;
     for(const codec of ['avc1.640033','avc1.64002A','avc1.640028','avc1.4D4033','avc1.4D0028','avc1.42E033','avc1.42E01F']){
-      const c={codec,width:W,height:H2,bitrate:W*H2>1e6?14e6:8e6,framerate:FPS};
+      const c={codec,width:W,height:H2,bitrate:Math.min(4e7,Math.round(W*H2*FPS*.24)),framerate:FPS};
       try{if((await VideoEncoder.isConfigSupported(c)).supported)return c}catch(e){}
     }
     return null;
@@ -223,16 +227,17 @@ window.VFX=function(FX){
     if(!S.loaded)return;
     if(S.exporting){S.cancel=true;return}
     video.pause();S.exporting=true;S.cancel=false;$('make').textContent='Stop';$('barW').hidden=false;$('out').hidden=true;
-    const prevW=S.W,prevH=S.H,[W,H2]=fit(S.res==='720'?1280:1920);
-    setSize(W,H2);const wantAudio=$('keep').checked;
+    const prevW=S.W,prevH=S.H;let [W,H2]=fit(S.res==='720'?1280:S.res==='1080'?1920:3840);FPS=srcFps();
+    setSize(W,H2);S.lastT=null;const wantAudio=$('keep').checked;
     let r=null;
     try{
-      const cfg=await videoCfg(W,H2);
+      let cfg=await videoCfg(W,H2);
+      if(!cfg&&Math.max(W,H2)>1920){[W,H2]=fit(1920);setSize(W,H2);cfg=await videoCfg(W,H2)}
       if(cfg)r=await exportWC(cfg,W,H2,wantAudio);
       if(!cfg||r==='fallback'){msg('Recording in real time…');r=await exportMR(W,H2,wantAudio)}
       S.blob=r.blob;prog(1);
       const o=$('outv');if(o.src)URL.revokeObjectURL(o.src);o.src=URL.createObjectURL(S.blob);$('out').hidden=false;
-      msg(`Done: ${(S.blob.size/1048576).toFixed(1)} MB, ${W} × ${H2}.${r.note||''}`);
+      msg(`Done: ${(S.blob.size/1048576).toFixed(1)} MB, ${W} × ${H2}, ${FPS} fps.${r.note||''}`);
       $('out').scrollIntoView({behavior:'smooth',block:'nearest'});
     }catch(e){msg(e&&e.message==='cancelled'?'Stopped.':'Couldn’t make the video: '+(e&&e.message||e),!(e&&e.message==='cancelled'))}
     S.exporting=false;$('make').textContent='Make video';$('barW').hidden=true;

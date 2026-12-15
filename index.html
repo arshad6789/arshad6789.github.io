@@ -560,10 +560,10 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
         </svg></div>
         <div class="pb">
           <div class="ptop"><span class="num anton">T4</span><span class="mono">Reel trend · Video tool · 2026</span></div>
-          <h3 class="anton">Slow &amp; shaky shutter</h3>
-          <p>The CapCut slow-shutter and shaky-shutter effects: anything that moves leaves a dreamy motion-blur ghost or long-exposure light trail, and camera shake (handheld, jittery or on the beat) smears the whole frame. Add slow motion too.</p>
-          <ul><li>Time-based frame accumulation on half-float buffers, so trails stay smooth</li><li>Motion blur and light-trail modes, three camera-shake styles, 0.25× to normal speed</li><li>Sub-frame sampling on export for cleaner streaks</li></ul>
-          <div class="pills mono"><span class="y">WebGL 2</span><span class="y">GLSL</span><span>WebCodecs</span><span>JavaScript</span></div>
+          <h3 class="anton">Slow shutter</h3>
+          <p>A recreation of CapCut's famous slow-shutter effect. It tracks how every part of the frame moves, turns that motion into smooth long-exposure streaks and fading see-through ghosts, and keeps the person in the middle crisp while the edges smear. Optional sepia grade, camera shake and slow motion.</p>
+          <ul><li>Pyramidal Lucas–Kanade optical flow running on the GPU, every frame</li><li>Flow-directed streaks feed a motion-aware exposure buffer, so still areas never ghost</li><li>Exports at the original resolution and frame rate, with the sound</li></ul>
+          <div class="pills mono"><span class="y">Optical flow</span><span class="y">WebGL 2</span><span>GLSL</span><span>WebCodecs</span></div>
           <div class="plinks"><a class="go" href="/slow-shutter/">Open the tool ↗</a><a href="https://github.com/arshad6789/arshad6789.github.io/tree/main/slow-shutter" target="_blank" rel="noopener">Source code ↗</a></div>
         </div>
       </article>
