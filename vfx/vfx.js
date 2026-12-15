@@ -55,6 +55,7 @@ window.VFX=function(FX){
   function buildControls(){
     $('ctrls').innerHTML=FX.controls.map(c=>{
       if(c.type==='chips')return`<div class="ct"><span class="lb">${c.label}</span><div class="chips" data-id="${c.id}">${c.options.map(([v,l])=>`<button class="chip" data-v="${v}" aria-pressed="${S.P[c.id]==v}">${l}</button>`).join('')}</div>${c.hint?`<p class="hint">${c.hint}</p>`:''}</div>`;
+      if(c.type==='text')return`<div class="ct"><label class="lb" for="c_${c.id}">${c.label}</label><input type="text" class="txt" id="c_${c.id}" data-id="${c.id}" value="${String(S.P[c.id]).replace(/"/g,'&quot;')}"></div>`;
       if(c.type==='color')return`<div class="ct"><span class="lb">${c.label}</span><div class="chips sws" data-id="${c.id}">${c.swatches.map(s=>`<button class="sw" data-v="${s}" style="background:${s}" aria-label="Colour ${s}" aria-pressed="${S.P[c.id]===s}"></button>`).join('')}<label class="sw pick" title="Pick any colour"><input type="color" data-id="${c.id}" value="${S.P[c.id]}" aria-label="Custom colour"></label></div></div>`;
       return`<div class="ct"><label class="lb" for="c_${c.id}">${c.label}<b id="v_${c.id}">${fmt(c,S.P[c.id])}</b></label><input type="range" id="c_${c.id}" data-id="${c.id}" min="${c.min}" max="${c.max}" step="${c.step||0.01}" value="${S.P[c.id]}">${c.hint?`<p class="hint">${c.hint}</p>`:''}</div>`;
     }).join('');
@@ -62,12 +63,13 @@ window.VFX=function(FX){
   function syncControls(){
     FX.controls.forEach(c=>{
       if(c.type==='chips'||c.type==='color')document.querySelectorAll(`[data-id="${c.id}"] [data-v]`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==S.P[c.id]));
+      else if(c.type==='text'){const i=$('c_'+c.id);if(i&&document.activeElement!==i)i.value=S.P[c.id]}
       else{const i=$('c_'+c.id);if(i){i.value=S.P[c.id];$('v_'+c.id).textContent=fmt(c,S.P[c.id])}}
     });
     if(S.P.speed!=null)video.playbackRate=+S.P.speed;
   }
   function changed(){syncControls();invalidate();if(video.paused)draw(false)}
-  $('ctrls').addEventListener('input',e=>{const id=e.target.dataset.id;if(!id)return;S.P[id]=e.target.type==='color'?e.target.value:+e.target.value;markPreset();changed()});
+  $('ctrls').addEventListener('input',e=>{const id=e.target.dataset.id;if(!id)return;S.P[id]=e.target.type==='color'||e.target.type==='text'?e.target.value:+e.target.value;markPreset();changed()});
   $('ctrls').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const id=b.parentNode.dataset.id;const c=FX.controls.find(x=>x.id===id);S.P[id]=c.type==='color'?b.dataset.v:(isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v);markPreset();changed()});
   $('presets').innerHTML=Object.keys(FX.presets).map(k=>`<button class="chip" data-p="${k}">${k}</button>`).join('');
   function markPreset(name){document.querySelectorAll('#presets .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===name))}

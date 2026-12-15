@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shutter</title>
+<meta name="claude:search" content="A stop-motion shutter video effect tool: the video plays in held shutter steps (11 a second by default) with a shake on every step, echo double exposure, flash and bounce hits on a beat, vintage film, faded 90s, black and white or sepia looks with grain, light leaks, dust and a glowing date stamp. Upload a clip, pick a preset, then export an MP4 with sound.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f0e0c;--card:#1a1916;--ink:#f3efe6;--mute:#a19c90;--line:#2e2c27;--acc:#ff9e5e;--accInk:#1c0d04}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{max-width:1240px;margin:auto;padding:20px 16px 4px;display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.top h1{font:400 clamp(38px,6vw,56px)/1 Anton,Impact,sans-serif;margin:0;letter-spacing:.01em;text-transform:uppercase;color:var(--acc)}
+.top p{margin:6px 0 0;color:var(--mute);max-width:60ch}
+.top a{margin-left:auto;color:var(--mute);font-size:14px}
+main{max-width:1240px;margin:auto;padding:14px 16px 48px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start}.stage{position:sticky;top:12px}}
+.screen{position:relative;background:#000;border-radius:18px;overflow:hidden;display:grid;place-items:center;min-height:min(70vh,560px)}
+#cv{display:block;max-width:100%;max-height:72vh;width:auto;height:auto}
+.drop{position:absolute;inset:0;display:grid;place-items:center;text-align:center;cursor:pointer;padding:24px;background:radial-gradient(circle at 50% 42%,#4a2410,#0f0e0c 70%)}
+.drop svg{width:min(260px,70%);height:auto}
+.drop b{display:block;font:400 30px/1.1 Anton,Impact,sans-serif;text-transform:uppercase;margin-top:12px}
+.drop span{color:#cfc9bb;font-size:14px}
+.screen.drag .drop{outline:3px dashed var(--acc);outline-offset:-12px}
+.ctl{display:flex;gap:10px;align-items:center;margin-top:12px}
+.ctl input{flex:1;accent-color:var(--acc);min-height:40px}
+.tm{color:var(--mute);font-size:13px;white-space:nowrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#cmp[aria-pressed=true],#sound[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+#msg{color:var(--mute);font-size:14px;margin:10px 0 0;min-height:21px}
+#msg.err{color:#ff8f8f}
+</style>
+<header class="top"><div><h1>Shutter</h1><p>The Photo recap stop-motion feel, on any video: time moves in shutter steps, every step jumps with a handheld shake, hits flash or bounce on the beat, and a vintage film look with grain, light leaks and a date stamp.</p></div><a id="home" href="/#tools" hidden>← More tools</a></header>
+<main>
+<section class="stage">
+  <div class="screen" id="screen">
+    <canvas id="cv" width="16" height="9" hidden></canvas>
+    <label class="drop" id="drop" for="file"><div><svg viewBox="0 0 260 150" fill="none"><g stroke="#ff9e5e" stroke-width="4"><rect x="60" y="28" width="90" height="68" rx="4" opacity=".3" transform="rotate(-6 105 62)"/><rect x="85" y="38" width="90" height="68" rx="4" opacity=".6" transform="rotate(4 130 72)"/><rect x="110" y="48" width="90" height="68" rx="4"/></g><text x="196" y="108" fill="#ff8a2a" font-family="monospace" font-size="13" text-anchor="end">&#39;26 12 15</text></svg><b>Add a video</b><span>MP4 or MOV from your phone. Under a minute works best.</span></div></label>
+  </div>
+  <div class="ctl"><button id="play" disabled>Play</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Timeline" disabled><span class="tm" id="tm">0.0 / 0.0 s</span></div>
+  <div class="row"><button id="cmp" aria-pressed="false" disabled>Hold to see original</button><button id="sound" aria-pressed="false">Sound off</button><button id="newv" disabled>Change video</button></div>
+  <p id="msg">Your video stays on your device. Nothing is uploaded.</p>
+</section>
+
+<style>
+aside{display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{font:400 22px/1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:0 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:0 14px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.ct+.ct{margin-top:14px}
+.lb{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mute);margin-bottom:4px}
+.lb b{color:var(--ink);font-weight:600}
+.ct input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
+.hint{font-size:13px;color:var(--mute);margin:2px 0 0}
+.txt{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+.sw{width:40px;height:40px;min-height:40px;padding:0;border:2px solid var(--line);border-radius:50%}
+.sw[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.sw.pick{position:relative;overflow:hidden;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);display:inline-block}
+.sw.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.chk{display:flex;gap:8px;align-items:center;min-height:40px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+#make{width:100%;background:var(--acc);color:var(--accInk);border-color:var(--acc);font-size:17px;min-height:52px;margin-top:8px}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+#outv{width:100%;border-radius:12px;margin-top:12px;background:#000;max-height:60vh}
+#save{width:100%;margin-top:10px}
+#saveMsg{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<aside>
+  <section class="card"><h2>Presets</h2><div class="chips" id="presets"></div></section>
+  <section class="card"><h2>Adjust</h2><div id="ctrls"></div></section>
+  <section class="card">
+    <h2>Export</h2>
+    <div class="chips" id="res"><button class="chip" data-r="orig" aria-pressed="true">Original quality</button><button class="chip" data-r="1080" aria-pressed="false">Full HD</button><button class="chip" data-r="720" aria-pressed="false">720p, faster</button></div><p class="hint">Keeps your video's resolution, frame rate and sound.</p>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="keep" checked> Keep the video's sound</label>
+    <button id="make" disabled>Make video</button>
+    <div class="bar" id="barW" hidden><i id="bar"></i></div>
+    <div id="out" hidden>
+      <video id="outv" controls playsinline loop></video>
+      <button id="save">Save video</button>
+      <p id="saveMsg">On iPhone, tap Save Video in the share sheet to put it in Photos.</p>
+    </div>
+  </section>
+</aside>
+</main>
+<video id="v" playsinline muted loop preload="auto" style="position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0"></video>
+<input type="file" id="file" accept="video/*" hidden>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
+<script src="../vfx/vfx.js"></script>
+<script>
+{
+/* Shutter: the Photo recap stop-motion feel on video.
+   Time is held in steps (e.g. 11 per second); each step gets a fresh shake/tilt pose,
+   hits flash or bounce on a beat, an echo of the previous step can double-expose,
+   then the vintage look (film/faded/bw/sepia: grain, light leak, flicker, dust, vignette) and a date stamp. */
+const HD=`#version 300 es
+precision highp float;in vec2 uv;out vec4 o;`;
+let H,PC,PO,Hold,Prev,stampT,stampKey='',SW=0,SH=0;
+const rnd=i=>{const x=Math.sin(i*12.9898+78.233)*43758.5453;return(x-Math.floor(x))*2-1};
+const LOOKS={none:0,film:1,faded:2,bw:3,sepia:4};
+const today=(()=>{const d=new Date();return`'${String(d.getFullYear()).slice(2)} ${String(d.getMonth()+1).padStart(2,'0')} ${String(d.getDate()).padStart(2,'0')}`})();
+VFX({
+  slug:'shutter',sub:1,
+  controls:[
+    {id:'steps',label:'Shutter steps',min:4,max:30,step:1,value:11,fmt:v=>v>=30?'Smooth':v+' per second',hint:'11 steps a second is the Photo recap stop-motion feel, 30 is smooth'},
+    {id:'shake',label:'Step shake',min:0,max:1,value:.35,hint:'Each step jumps to a new handheld position'},
+    {id:'tilt',label:'Tilt sway',min:0,max:1,value:0},
+    {id:'echo',label:'Shutter echo',min:0,max:1,value:.2,hint:'Double-exposes the previous step, like a slow shutter between frames'},
+    {id:'hit',type:'chips',label:'Hits',value:0,options:[[0,'Off'],[1,'Flash'],[2,'Bounce'],[3,'Flash + bounce']]},
+    {id:'every',label:'Hit every',min:.4,max:3,step:.05,value:1.83,fmt:v=>v.toFixed(2)+' s',hint:'1.83 s matches the Photo recap timing; set it to your song\'s beat'},
+    {id:'hitA',label:'Hit strength',min:.1,max:1,value:.55},
+    {id:'look',type:'chips',label:'Vintage look',value:'film',options:[['none','None'],['film','Film'],['faded','Faded 90s'],['bw','B&W'],['sepia','Sepia']]},
+    {id:'lookA',label:'Look strength',min:.1,max:1,value:.7},
+    {id:'stamp',type:'chips',label:'Date stamp',value:0,options:[[0,'Off'],[1,'On']]},
+    {id:'stampTxt',type:'text',label:'Stamp text',value:today},
+    {id:'speed',type:'chips',label:'Speed',value:1,options:[[1,'Normal'],[.75,'0.75×'],[.5,'Slow-mo 0.5×']],hint:'Slowed videos are exported without sound'}
+  ],
+  presets:{
+    'Recap shutter':{steps:11,shake:.35,tilt:0,echo:.2,hit:0,look:'film',lookA:.7,stamp:0,speed:1},
+    'Shaky stop-motion':{steps:8,shake:.75,tilt:.2,echo:.3,hit:0,look:'film',lookA:.55,stamp:0,speed:1},
+    'Film + date':{steps:11,shake:.3,tilt:0,echo:.15,hit:1,every:1.83,hitA:.45,look:'film',lookA:.8,stamp:1,speed:1},
+    '90s camcorder':{steps:15,shake:.2,tilt:.15,echo:.1,hit:0,look:'faded',lookA:.8,stamp:1,speed:1},
+    'B&W flash':{steps:10,shake:.4,tilt:0,echo:.25,hit:1,every:1.2,hitA:.6,look:'bw',lookA:.8,stamp:0,speed:1},
+    'Beat bounce':{steps:12,shake:.3,tilt:.3,echo:.15,hit:3,every:.9,hitA:.6,look:'film',lookA:.5,stamp:0,speed:1},
+    'Sepia memories':{steps:9,shake:.35,tilt:0,echo:.3,hit:0,look:'sepia',lookA:.75,stamp:1,speed:1},
+    'Clean steps':{steps:11,shake:.3,tilt:0,echo:0,hit:0,look:'none',lookA:.7,stamp:0,speed:1}
+  },
+  setup(h){
+    H=h;
+    PC=H.prog(HD+`uniform sampler2D s;void main(){o=vec4(texture(s,uv).rgb,1.);}`);
+    PO=H.prog(HD+`uniform sampler2D hold,prev,stamp;
+      uniform vec2 res,off,leak;uniform float ang,zoom,echo,flash,look,la,step,t,stampOn,leakA,flick;
+      float h1(float n){return fract(sin(n)*43758.5453);}
+      float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      vec3 scr(vec3 a,vec3 b,float k){return mix(a,1.-(1.-a)*(1.-b),k);}
+      vec3 mul(vec3 a,vec3 b,float k){return mix(a,a*b,k);}
+      float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
+      void main(){
+        vec2 asp=vec2(res.x/res.y,1.);
+        vec2 p=(uv-.5)*asp;float c=cos(ang),q=sin(ang);p=mat2(c,q,-q,c)*p/zoom;vec2 u=p/asp+.5-off;
+        vec3 col=mix(texture(hold,u).rgb,texture(prev,u).rgb,echo);
+        if(look>.5){
+          float a=la;
+          if(look>2.5&&look<3.5)col=vec3(lum(col));
+          if(look>3.5){float l=lum(col);col=mix(vec3(l),vec3(l)*vec3(1.18,.95,.68)+vec3(.04,.02,0.),.35+.5*a);col=scr(col,vec3(.165,.118,.07),.8*a);}
+          if(look>.5&&look<1.5){col=mix(col,vec3(lum(col)),.3*a);col=mul(col,vec3(1.,.882,.741),.7*a);col=scr(col,vec3(.227,.149,.086),a);}
+          if(look>1.5&&look<2.5){col=mix(col,vec3(lum(col)),.4*a);col=scr(col,vec3(.235,.188,.275),a);col=mul(col,vec3(1.,.941,.863),.5*a);}
+          if(look>2.5&&look<3.5)col=scr(col,vec3(.149),.8*a);
+          if(look<2.5||look>3.5){vec2 d=(uv-leak)*asp;float g=1.-smoothstep(0.,.75*asp.x,length(d));col=scr(col,vec3(1.,.51,.2)*g+vec3(1.,.31,.16)*g*g*.3,leakA);}
+          col+=flick;
+          vec2 vd=(uv-.5)*res;float vr=length(vd),v0=min(res.x,res.y)*.35,v1=length(res)*.56;col*=1.-(.4+.5*a)*.75*smoothstep(v0,v1,vr);
+          float n=h2(floor(uv*res/max(1.,res.x/1100.))+step*17.3)-.5;col+=n*(look>2.5&&look<3.5?.5:.38)*a*.55;
+          for(int i=0;i<4;i++){float fi=float(i);if(h1(step*7.+fi)>.78){vec2 dp=vec2(h1(step*5.+fi*3.1),h1(step*9.+fi*1.7));float r=res.x*(.001+.003*h1(step+fi));
+            if(length((uv-dp)*res)<r)col=mix(col,vec3(h1(step+fi*3.)>.5?1.:.07),.5*a);}}
+          if(h1(step*11.3)>.75){float x=h1(step*13.7);if(abs(uv.x-x)*res.x<max(1.,res.x*.0007))col=mix(col,vec3(.95,.9,.82),.25*a);}
+        }
+        col=mix(col,vec3(1.),flash);
+        if(stampOn>.5){vec4 s=texture(stamp,uv);col=mix(col,s.rgb,s.a);}
+        o=vec4(clamp(col,0.,1.),1.);}`);
+  },
+  resize(W,Hh){
+    if(Hold){Hold.free();Prev.free()}Hold=H.fbo(W,Hh,false);Prev=H.fbo(W,Hh,false);SW=W;SH=Hh;this.last=null;stampKey='';
+  },
+  draw(src,W,Hh,P,info){
+    const gl=H.gl,t=info.t||0,steps=+P.steps;
+    const st=steps>=30?Math.round(t*60):Math.floor(t*steps+1e-6);
+    if(info.fresh||this.last==null||st!==this.last){
+      if(info.fresh||this.last==null)H.pass(PC,Prev,{s:src});else H.pass(PC,Prev,{s:Hold.t});
+      H.pass(PC,Hold,{s:src});this.last=st;
+    }
+    /* step pose (shake), sway (tilt), hits (flash / bounce) */
+    const A=+P.shake,smooth=steps>=30;
+    let dx=rnd(st)*.012*A*1.4,dy=rnd(st+99.7)*.012*A*1.4,ang=rnd(st+7.3)*.012*A*1.4;
+    if(P.tilt>0)ang+=Math.sin(t*2.1)*.05*P.tilt;
+    let zoom=1,flash=0;const hit=+P.hit;
+    if(hit){const per=+P.every,since=t%per,k=+P.hitA;
+      if(hit&2)zoom*=1+.07*k*Math.exp(-since/.09);
+      if(hit&1&&since<.4&&t>per*.5)flash=(.85*k+.15)*Math.exp(-since/.07);}
+    const over=1+Math.abs(ang)*1.4+2.2*Math.max(Math.abs(dx),Math.abs(dy));
+    zoom*=over;
+    /* look parameters, recomputed per step so grain and dust jump like film */
+    const L=LOOKS[P.look]||0,a=+P.lookA,lst=steps>=30?Math.floor(t*24):st;
+    const leak=[.85+.12*Math.sin(t*1.1),1-(.1+.08*Math.cos(t*.8))];
+    const leakA=.55*a*(.6+.4*Math.sin(t*1.7+1)),flick=rnd(lst*3.1)*.05*a;
+    /* date stamp texture */
+    if(+P.stamp){const key=P.stampTxt+'|'+W+'x'+Hh;if(key!==stampKey){stampKey=key;
+      const c=document.createElement('canvas');c.width=W;c.height=Hh;const g=c.getContext('2d');
+      g.font=`${Math.round(W*.045)}px "Share Tech Mono",ui-monospace,monospace`;g.textAlign='right';g.textBaseline='alphabetic';
+      g.fillStyle='#ff8a2a';g.shadowColor='rgba(255,110,30,.9)';g.shadowBlur=W*.008;g.globalAlpha=.92;g.fillText(P.stampTxt||'',W*.94,Hh*.92);
+      if(!stampT)stampT=H.tex();gl.bindTexture(gl.TEXTURE_2D,stampT);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);}}
+    H.pass(PO,null,{hold:Hold.t,prev:Prev.t,stamp:stampT||Hold.t,res:[W,Hh],off:[dx,dy],ang,zoom,echo:+P.echo*.45,flash,look:L,la:a,step:lst,t,stampOn:+P.stamp&&stampT?1:0,leak,leakA,flick});
+  }
+});
+
+}
+</script>
+</body>
+</html>
