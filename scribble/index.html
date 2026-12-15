@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scribble my photo</title>
+<meta name="claude:search" content="A photo doodle tool: upload a picture and it automatically adds handwritten captions, dashed arrows, hearts, sparkles and smileys around the subject, like an Instagram scribble edit. Captions can be generated from the photo, shuffled, edited, dragged and restyled, then saved as an image. Also called a photo annotator, doodle overlay or handwriting sticker editor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Gochi+Hand&family=Shadows+Into+Light&family=Kalam:wght@400&family=Nanum+Pen+Script&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f1ea,#121317);--card:light-dark(#fff,#1c1e24);--ink:light-dark(#1b1b1f,#f2efe9);--mute:light-dark(#6b6660,#9a968f);--line:light-dark(#e3dcd2,#2c2f37);--acc:#ff5a7a;--acc2:light-dark(#2a6f6a,#7fd1c7)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1240px;margin:auto;padding:18px 16px 6px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font:700 44px/1.05 Caveat,cursive;margin:0}
+header p{margin:0;color:var(--mute);font-size:15px}
+main{max-width:1240px;margin:auto;padding:8px 16px 40px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}}
+#stage{position:relative;background:#0c0d10;border-radius:18px;overflow:hidden;display:grid;place-items:center;min-height:52vh}
+#cv{display:block;max-width:100%;max-height:78vh;width:auto;height:auto;touch-action:none;cursor:grab}
+#drop{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#f2efe9;padding:24px;cursor:pointer}
+#drop svg{width:min(280px,70%);height:auto}
+#drop b{display:block;font:700 34px/1.1 Caveat,cursive;margin-top:8px}
+#drop span{color:#a9a59d;font-size:15px}
+#stage.drag #drop{background:rgba(255,90,122,.15)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#status{font-size:14px;color:var(--mute);min-height:21px;margin-top:8px}
+</style>
+<header><h1>Scribble my photo</h1><a id="home" href="/#tools" hidden style="margin-left:auto;font-size:14px;color:var(--mute)">← More tools</a><p>Drop a picture in and it gets doodled automatically. Tap any caption to change it.</p></header>
+<main>
+<section>
+  <div id="stage">
+    <canvas id="cv" width="10" height="10" hidden></canvas>
+    <label id="drop" for="file">
+      <div>
+        <svg viewBox="0 0 280 150" fill="none" stroke="#f2efe9" stroke-width="3" stroke-linecap="round">
+          <rect x="70" y="30" width="140" height="95" rx="14" stroke-opacity=".5"/>
+          <circle cx="140" cy="72" r="22" stroke-opacity=".5"/>
+          <path d="M60 40 q-20 -20 -40 -10" stroke-dasharray="6 7"/><path d="M26 22 l-8 8 l11 3"/>
+          <path d="M222 112 q24 14 40 0" stroke-dasharray="6 7"/><path d="M254 104 l8 8 l-10 5"/>
+          <path d="M240 26 q4 12 14 14 q-10 2 -14 14 q-4 -12 -14 -14 q10 -2 14 -14z" stroke="#ff5a7a"/>
+          <path d="M34 120 c-10 -8 -6 -18 2 -14 c8 -4 12 6 2 14z" stroke="#ff5a7a"/>
+        </svg>
+        <b>Tap to add a photo</b>
+        <span>or drop one here</span>
+      </div>
+    </label>
+    <input id="file" type="file" accept="image/*" hidden>
+  </div>
+  <div class="bar">
+    <button class="pri" id="bAuto" disabled>Shuffle scribbles</button>
+    <button id="bAI" disabled hidden>Write captions from photo</button>
+    <button id="bAdd" disabled>Add text</button>
+    <button id="bUndo" disabled>Undo</button>
+    <button id="bSave" disabled>Save image</button>
+    <button id="bNew">New photo</button>
+  </div>
+  <div id="status"></div>
+</section>
+
+<style>
+aside{display:grid;gap:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.box h2{font-size:15px;margin:0 0 10px;font-weight:600}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row+.row{margin-top:10px}
+.row label{font-size:14px;color:var(--mute);min-width:64px}
+select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;flex:1}
+input[type=range]{flex:1;accent-color:var(--acc);min-height:32px}
+.sw{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;border:2px solid var(--line)}
+.sw[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:2px}
+input[type=color]{width:44px;height:40px;border:0;background:none;padding:0}
+.cap{border-top:1px solid var(--line);padding:12px 0}
+.cap:first-child{border-top:0;padding-top:0}
+.cap.sel textarea{border-color:var(--acc)}
+.cap textarea{width:100%;min-height:58px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px 10px;font:500 22px/1.15 Caveat,cursive;resize:vertical}
+.cap .row{font-size:14px}
+.chk{display:flex;align-items:center;gap:6px;min-height:36px;color:var(--ink)!important;min-width:0!important}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.mini{min-height:36px;padding:0 12px;font-size:14px}
+#caps:empty::after{content:"Captions appear here once you add a photo.";color:var(--mute);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+<aside>
+  <div class="box">
+    <h2>Captions</h2>
+    <div id="caps"></div>
+  </div>
+  <div class="box">
+    <h2>Style</h2>
+    <div class="row"><label for="vibe">Vibe</label>
+      <select id="vibe">
+        <option value="mix">Mixed feel-good</option>
+        <option value="ride">Rides &amp; roads</option>
+        <option value="love">Us two</option>
+        <option value="friends">Friends</option>
+        <option value="travel">Travel</option>
+        <option value="food">Food &amp; café</option>
+        <option value="family">Family</option>
+        <option value="solo">Solo / me time</option>
+      </select></div>
+    <div class="row"><label for="font">Handwriting</label>
+      <select id="font">
+        <option>Caveat</option><option>Gochi Hand</option><option>Shadows Into Light</option><option>Kalam</option><option>Nanum Pen Script</option>
+      </select></div>
+    <div class="row"><label>Ink</label><div class="row" id="sws" style="margin:0"></div><input type="color" id="cust" value="#ffffff" aria-label="Custom ink colour"></div>
+    <div class="row"><label for="cnt">Captions</label><input type="range" id="cnt" min="1" max="6" value="4"><span id="cntV">4</span></div>
+    <div class="row"><label for="sz">Size</label><input type="range" id="sz" min="60" max="170" value="100"></div>
+    <div class="row"><label for="thk">Thickness</label><input type="range" id="thk" min="40" max="300" value="100"></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="shadow" checked> Soft shadow</label><label class="chk"><input type="checkbox" id="deco" checked> Sparkles &amp; doodles</label></div>
+  </div>
+  <div class="box">
+    <h2>White outline &amp; frame</h2>
+    <div class="row"><label class="chk"><input type="checkbox" id="ppl"> Outline the people automatically</label></div>
+    <div class="row"><button class="mini" id="bDraw" aria-pressed="false">Draw an outline by hand</button><button class="mini" id="bClr">Clear hand outlines</button></div>
+    <div class="row"><label for="oth">Outline</label><input type="range" id="oth" min="30" max="400" value="100"></div>
+    <div class="row"><label>Outline ink</label><div class="row" id="osws" style="margin:0"></div><input type="color" id="ocust" value="#ffffff" aria-label="Custom outline colour"></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="odash"> Dashed outline</label></div>
+    <div class="row" id="oedit" hidden><span style="font-size:14px;color:var(--mute);flex-basis:100%">Outline selected: drag the dots to reshape it, or drag the line to move it.</span><button class="mini" id="bSmooth">Smooth it</button><button class="mini" id="bODel">Delete outline</button></div>
+    <div class="row"><label for="frame">Frame</label>
+      <select id="frame"><option value="none">No frame</option><option value="thin">Thin white border</option><option value="thick">Thick white border</option><option value="pola">Polaroid</option><option value="round">Rounded sticker edge</option></select></div>
+  </div>
+  <div class="box">
+    <h2>Add a doodle</h2>
+    <div class="chips">
+      <button class="mini" data-d="sparkle">Sparkle</button><button class="mini" data-d="heart">Heart</button><button class="mini" data-d="smile">Smiley</button><button class="mini" data-d="burst">Burst lines</button><button class="mini" data-d="star">Star</button>
+      <button class="mini" id="bDel" disabled>Delete selected</button>
+    </div>
+  </div>
+</aside>
+</main>
+
+<style>
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;place-items:center;padding:16px;z-index:9}
+#modal.on{display:grid}
+#modal div{max-width:720px;text-align:center;color:#fff}
+#modal img{max-width:100%;max-height:72vh;border-radius:12px}
+</style>
+<div id="modal"><div><img id="outImg" alt="Your scribbled photo"><p>Press and hold the image to save it to Photos.</p><button id="mClose">Close</button></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),ctx=cv.getContext('2d');
+const S={img:null,W:0,H:0,els:[],subj:{x:.5,y:.5},font:'Caveat',color:'#ffffff',scale:1,shadow:true,deco:true,sel:-1,busy:null,bw:0,bh:0,thick:1,oth:1,ocolor:'#ffffff',odash:false,frame:'none',ppl:false,pmask:null,drawMode:false,ox:0,oy:0,CW:0,CH:0};
+const hist=[];
+const POOL={
+ ride:["good roads,\nbetter company","just us","miles of\nsmiles","grateful\nfor today","wind in\nour hair","no destination,\njust vibes","chasing\nsunsets","throttle &\nthoughts","ride\ntherapy","little detours,\nbig memories","road trip\nmode on","helmet hair,\ndon't care"],
+ love:["just us","my favourite\nperson","little moments,\nbig happiness","you & me","home is\nwherever you are","grateful\nfor today","forever\nmood","my safe\nplace","all smiles","stealing\nmoments","heart full"],
+ friends:["the squad","chaos crew","core\nmemory","best kind\nof trouble","no plans,\nall laughs","forever\nfriends","weird & proud","laugh till\nit hurts","good times,\ncrazy friends"],
+ travel:["new place,\nsame us","collecting\nmoments","lost in\nthe view","wanderlust","postcard\nvibes","worth\nthe trip","take me\nback","off the map","sunkissed"],
+ food:["happy tummy","worth every\nbite","coffee first","made with\nlove","food coma\nloading","sweet\nmoments","extra cheese,\nplease","sip sip\nhooray"],
+ family:["my people","home sweet\nhome","love you\nall","roots &\nwings","full hearts","family\nfirst","forever\ngrateful","little ones,\nbig love"],
+ solo:["me time","main\ncharacter","choosing\npeace","soft days","growing\nslowly","just\nbreathe","self love\nclub","quiet\nhappiness","my own\nsunshine"],
+};
+POOL.mix=[...new Set([].concat(...Object.values(POOL)))];
+const SW=['#ffffff','#111111','#fff1cf','#ffc8d6','#ffe66d','#a8e6ff'];
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const status=t=>$('#status').textContent=t||'';
+
+/* ---------- image analysis ---------- */
+function analyse(){
+  const bw=48,bh=Math.max(8,Math.round(48*S.H/S.W));
+  const c=document.createElement('canvas');c.width=bw;c.height=bh;
+  const x=c.getContext('2d');x.drawImage(S.img,0,0,bw,bh);
+  const d=x.getImageData(0,0,bw,bh).data,g=new Float32Array(bw*bh),L=new Float32Array(bw*bh);
+  for(let i=0;i<bw*bh;i++)L[i]=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];
+  let mx=1;
+  for(let y=1;y<bh-1;y++)for(let x2=1;x2<bw-1;x2++){const i=y*bw+x2;const v=Math.abs(L[i+1]-L[i-1])+Math.abs(L[i+bw]-L[i-bw]);g[i]=v;if(v>mx)mx=v}
+  for(let i=0;i<g.length;i++)g[i]/=mx;
+  S.busy=g;S.bw=bw;S.bh=bh;S.lum=L;
+  let sx=0,sy=0,sw=0;
+  for(let y=Math.floor(bh*.2);y<bh*.85;y++)for(let x2=Math.floor(bw*.2);x2<bw*.8;x2++){const w=g[y*bw+x2]**2;sx+=w*x2;sy+=w*y;sw+=w}
+  const cx=sw?sx/sw/bw:.5,cy=sw?sy/sw/bh:.5;
+  S.subj={x:.5*.5+cx*.5,y:.5*.5+cy*.5};
+}
+function busyAt(x0,y0,x1,y1){
+  const {bw,bh,busy}=S;let s=0,n=0;
+  const a=Math.max(0,Math.floor(x0*bw)),b=Math.min(bw-1,Math.ceil(x1*bw)),c=Math.max(0,Math.floor(y0*bh)),e=Math.min(bh-1,Math.ceil(y1*bh));
+  for(let y=c;y<=e;y++)for(let x=a;x<=b;x++){s+=busy[y*bw+x];n++}
+  return n?s/n:1;
+}
+function lumAt(x0,y0,x1,y1){
+  const {bw,bh,lum}=S;let s=0,n=0;
+  for(let y=Math.max(0,Math.floor(y0*bh));y<=Math.min(bh-1,Math.ceil(y1*bh));y++)for(let x=Math.max(0,Math.floor(x0*bw));x<=Math.min(bw-1,Math.ceil(x1*bw));x++){s+=lum[y*bw+x];n++}
+  return n?s/n:128;
+}
+
+/* ---------- geometry ---------- */
+const md=()=>Math.min(S.W,S.H);
+const basePx=()=>md()*.058*S.scale;
+function measure(el){
+  const px=basePx()*(el.size||1);
+  ctx.font=`${px}px "${S.font}"`;
+  const lines=el.text.split('\n'),lh=px*1.05,ind=px*.45;
+  let w=0;lines.forEach((l,i)=>{w=Math.max(w,ctx.measureText(l).width+(i%2?ind:0)+(i===lines.length-1&&el.heart?px*.75:0))});
+  return {px,lines,lh,ind,w,h:lines.length*lh};
+}
+function wrap(t){
+  t=t.trim();if(t.includes('\n')||t.length<12)return t;
+  const w=t.split(' ');if(w.length<2)return t;
+  let best=1,bd=1e9;for(let i=1;i<w.length;i++){const d=Math.abs(w.slice(0,i).join(' ').length-w.slice(i).join(' ').length);if(d<bd){bd=d;best=i}}
+  return w.slice(0,best).join(' ')+'\n'+w.slice(best).join(' ');
+}
+
+/* ---------- auto layout ---------- */
+const SLOTS=[[.22,.16],[.76,.15],[.17,.42],[.83,.42],[.2,.72],[.8,.74],[.5,.08],[.5,.92],[.3,.88],[.7,.88]];
+function autoLayout(texts){
+  const n=+$('#cnt').value;
+  const pool=texts&&texts.length?texts:shuffle(POOL[$('#vibe').value]);
+  const els=[],taken=[];
+  const scored=SLOTS.map(([x,y])=>({x:x+rnd(-.03,.03),y:y+rnd(-.03,.03)}));
+  let ti=0;
+  while(els.length<n&&ti<pool.length+6){
+    const text=wrap(pool[ti++%pool.length]);
+    const el={kind:'text',text,size:rnd(.9,1.1),rot:rnd(-9,7),heart:Math.random()<.55,arrow:true,bend:Math.random()<.5?1:-1};
+    const m=measure(el);const bwN=m.w/S.W,bhN=m.h/S.H;
+    let best=null,bs=1e9;
+    for(const s of scored){
+      if(s.used)continue;
+      const x0=s.x-bwN/2,y0=s.y-bhN/2,x1=s.x+bwN/2,y1=s.y+bhN/2;
+      if(x0<.02||x1>.98||y0<.02||y1>.98){continue}
+      if(taken.some(t=>!(x1<t[0]||x0>t[2]||y1<t[1]||y0>t[3])))continue;
+      const ds=Math.hypot(s.x-S.subj.x,(s.y-S.subj.y)*S.H/S.W);
+      const sc=busyAt(x0,y0,x1,y1)+(ds<.22?1.2:0)+Math.random()*.08;
+      if(sc<bs){bs=sc;best=s}
+    }
+    if(!best){
+      // shrink and retry anywhere free
+      if(el.size>.6){el.size*=.85;ti--;continue}
+      break;
+    }
+    best.used=1;
+    el.x=best.x;el.y=best.y;
+    taken.push([best.x-bwN/2-.02,best.y-bhN/2-.02,best.x+bwN/2+.02,best.y+bhN/2+.02]);
+    // arrow tip toward subject
+    const dx=S.subj.x-el.x,dy=(S.subj.y-el.y);const dist=Math.hypot(dx*S.W,dy*S.H);
+    const r=Math.max(m.w,m.h)/2+md()*.03,L=Math.min(dist*.55,md()*.17)+r;
+    el.tx=el.x+dx*S.W/dist*L/S.W;el.ty=el.y+dy*S.H/dist*L/S.H;
+    if(dist<r*1.4)el.arrow=false;
+    els.push(el);
+  }
+  if(S.deco){
+    const kinds=shuffle(['sparkle','sparkle','smile','burst','heart','star']).slice(0,Math.min(5,2+els.length-1));
+    for(const k of kinds){
+      let best=null,bs=1e9;
+      for(let i=0;i<40;i++){
+        const x=rnd(.06,.94),y=rnd(.06,.94),r=.05;
+        if(Math.hypot(x-S.subj.x,y-S.subj.y)<.2)continue;
+        if(taken.some(t=>x+r>t[0]&&x-r<t[2]&&y+r>t[1]&&y-r<t[3]))continue;
+        const sc=busyAt(x-r,y-r,x+r,y+r)+Math.random()*.1;
+        if(sc<bs){bs=sc;best={x,y}}
+      }
+      if(best){taken.push([best.x-.05,best.y-.05,best.x+.05,best.y+.05]);els.push({kind:k,x:best.x,y:best.y,size:rnd(.8,1.2),rot:rnd(-20,20)})}
+    }
+  }
+  // auto ink: dark ink on very bright photos if user left white
+  S.els=[...S.els.filter(e=>e.kind==='path'),...els];S.sel=-1;
+}
+
+/* ---------- drawing ---------- */
+function heartPath(c,x,y,s){c.beginPath();c.moveTo(x,y+s*.38);c.bezierCurveTo(x-s*.95,y-s*.15,x-s*.4,y-s*.85,x,y-s*.3);c.bezierCurveTo(x+s*.4,y-s*.85,x+s*.95,y-s*.15,x,y+s*.38);c.stroke()}
+function sparkle(c,x,y,s){c.beginPath();c.moveTo(x,y-s);c.quadraticCurveTo(x,y,x+s*.8,y);c.quadraticCurveTo(x,y,x,y+s);c.quadraticCurveTo(x,y,x-s*.8,y);c.quadraticCurveTo(x,y,x,y-s);c.stroke()}
+function drawDeco(c,el,lw){
+  const s=basePx()*1.1*(el.size||1);
+  c.save();c.translate(el.x*S.W,el.y*S.H);c.rotate((el.rot||0)*Math.PI/180);c.lineWidth=lw;
+  if(el.kind==='sparkle'){sparkle(c,0,0,s*.6);sparkle(c,s*.6,s*.55,s*.32)}
+  else if(el.kind==='heart')heartPath(c,0,0,s*.9);
+  else if(el.kind==='smile'){c.beginPath();c.arc(0,0,s*.55,0,7);c.stroke();c.beginPath();c.arc(0,s*.05,s*.3,.2*Math.PI,.8*Math.PI);c.stroke();c.fillStyle=c.strokeStyle;[-1,1].forEach(k=>{c.beginPath();c.arc(k*s*.18,-s*.14,lw*.75,0,7);c.fill()})}
+  else if(el.kind==='burst'){for(let i=-1;i<=1;i++){c.save();c.rotate(i*.45);c.beginPath();c.moveTo(0,-s*.25);c.lineTo(0,-s*.8);c.stroke();c.restore()}}
+  else if(el.kind==='star'){c.beginPath();for(let i=0;i<=10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?s*.25:s*.6;c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}c.stroke()}
+  c.restore();
+  el._r=s*.75;
+}
+function drawText(c,el,lw){
+  const m=measure(el);el._m=m;
+  c.save();c.translate(el.x*S.W,el.y*S.H);c.rotate(el.rot*Math.PI/180);
+  c.font=`${m.px}px "${S.font}"`;c.textBaseline='middle';c.fillStyle=S.color;
+  const x0=-m.w/2,y0=-m.h/2;
+  m.lines.forEach((l,i)=>{
+    const x=x0+(i%2?m.ind:0),y=y0+m.lh*(i+.5);
+    c.fillText(l,x,y);
+    if(S.thick>1.05){c.save();c.shadowColor='transparent';c.lineWidth=m.px*.03*(S.thick-1);c.strokeText(l,x,y);c.restore()}
+    if(i===m.lines.length-1&&el.heart){c.lineWidth=lw;heartPath(c,x+c.measureText(l).width+m.px*.42,y,m.px*.5)}
+  });
+  c.restore();
+  if(el.arrow&&el.tx!=null){
+    const cx=el.x*S.W,cy=el.y*S.H,tx=el.tx*S.W,ty=el.ty*S.H;
+    const dx=tx-cx,dy=ty-cy,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
+    const rr=Math.min(Math.abs(m.w/2/(ux||1e-6)),Math.abs(m.h/2/(uy||1e-6)))+m.px*.35;
+    if(d>rr+m.px*.6){
+      const sx=cx+ux*rr,sy=cy+uy*rr,len=d-rr;
+      const qx=(sx+tx)/2-uy*len*.28*el.bend,qy=(sy+ty)/2+ux*len*.28*el.bend;
+      c.save();c.lineWidth=lw;c.setLineDash([lw*2.4,lw*2.6]);
+      c.beginPath();c.moveTo(sx,sy);c.quadraticCurveTo(qx,qy,tx,ty);c.stroke();c.setLineDash([]);
+      const a=Math.atan2(ty-qy,tx-qx),h=m.px*.38;
+      c.beginPath();c.moveTo(tx-Math.cos(a-.5)*h,ty-Math.sin(a-.5)*h);c.lineTo(tx,ty);c.lineTo(tx-Math.cos(a+.5)*h,ty-Math.sin(a+.5)*h);c.stroke();
+      c.restore();
+    }
+  }
+}
+function layout(){
+  const m=md();let b=0,bb=0;
+  if(S.frame==='thin')b=m*.025;else if(S.frame==='thick')b=m*.06;else if(S.frame==='pola'){b=m*.05;bb=m*.2}else if(S.frame==='round')b=m*.04;
+  S.ox=Math.round(b);S.oy=Math.round(b);S.CW=Math.round(S.W+2*b);S.CH=Math.round(S.H+2*b+bb);
+  if(cv.width!==S.CW||cv.height!==S.CH){cv.width=S.CW;cv.height=S.CH}
+}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function ring(){
+  if(!S.pmask)return null;
+  const r=Math.max(2,md()*.009*S.oth),key=r+S.color+S.pmaskV;
+  if(S.ringKey===key)return S.ringC;
+  const O=S.ringC&&S.ringC.width===S.W&&S.ringC.height===S.H?S.ringC:document.createElement('canvas');O.width=S.W;O.height=S.H;
+  const o=O.getContext('2d');o.clearRect(0,0,S.W,S.H);
+  for(const k of [1,.5])for(let i=0;i<24;i++){const a=i/24*Math.PI*2;o.drawImage(S.pmask,Math.cos(a)*r*k,Math.sin(a)*r*k)}
+  o.globalCompositeOperation='destination-out';o.drawImage(S.pmask,0,0);
+  o.globalCompositeOperation='source-in';o.fillStyle=S.color;o.fillRect(0,0,S.W,S.H);o.globalCompositeOperation='source-over';
+  S.ringC=O;S.ringKey=key;return O;
+}
+function smoothPath(c,pts,closed){
+  const P=pts.map(p=>[p[0]*S.W,p[1]*S.H]);if(P.length<2)return;
+  c.beginPath();
+  if(closed){const n=P.length,m0=[(P[n-1][0]+P[0][0])/2,(P[n-1][1]+P[0][1])/2];c.moveTo(...m0);for(let i=0;i<n;i++){const q=P[i],nx=P[(i+1)%n];c.quadraticCurveTo(q[0],q[1],(q[0]+nx[0])/2,(q[1]+nx[1])/2)}c.closePath()}
+  else{c.moveTo(...P[0]);for(let i=1;i<P.length-1;i++)c.quadraticCurveTo(P[i][0],P[i][1],(P[i][0]+P[i+1][0])/2,(P[i][1]+P[i+1][1])/2);c.lineTo(...P[P.length-1])}
+}
+const olw=()=>Math.max(2,md()*.01*S.oth);
+function render(exp){
+  if(!S.img)return;
+  layout();
+  ctx.setTransform(1,0,0,1,0,0);ctx.setLineDash([]);ctx.clearRect(0,0,S.CW,S.CH);
+  const m=md();
+  if(S.frame!=='none'){ctx.fillStyle='#fff';if(S.frame==='round'){rr(ctx,0,0,S.CW,S.CH,m*.07);ctx.fill()}else ctx.fillRect(0,0,S.CW,S.CH)}
+  ctx.translate(S.ox,S.oy);
+  ctx.save();if(S.frame==='round'){rr(ctx,0,0,S.W,S.H,m*.04);ctx.clip()}
+  ctx.drawImage(S.img,0,0,S.W,S.H);ctx.restore();
+  const lw=Math.max(2,basePx()*.07*S.thick);
+  ctx.save();
+  ctx.strokeStyle=S.color;ctx.lineCap='round';ctx.lineJoin='round';
+  const sh=()=>{if(S.shadow){ctx.shadowColor=isDark(S.color)?'rgba(255,255,255,.45)':'rgba(0,0,0,.45)';ctx.shadowBlur=basePx()*.18;ctx.shadowOffsetY=basePx()*.03}};
+  sh();
+  S.els.forEach(el=>{
+    if(el.kind==='path'){ctx.save();ctx.strokeStyle=S.ocolor;if(S.shadow)ctx.shadowColor=isDark(S.ocolor)?'rgba(255,255,255,.45)':'rgba(0,0,0,.45)';ctx.lineWidth=olw();if(S.odash)ctx.setLineDash([olw()*1.6,olw()*1.9]);smoothPath(ctx,el.pts,true);ctx.stroke();ctx.restore()}
+    else if(el.kind==='text')drawText(ctx,el,lw);else drawDeco(ctx,el,lw);
+  });
+  if(S.live&&S.live.length>1){ctx.save();ctx.strokeStyle=S.ocolor;ctx.lineWidth=olw();ctx.globalAlpha=.8;smoothPath(ctx,S.live,false);ctx.stroke();ctx.restore()}
+  ctx.restore();
+  if(!exp&&S.sel>=0){
+    const el=S.els[S.sel];ctx.save();ctx.strokeStyle='#ff5a7a';ctx.lineWidth=Math.max(2,m*.004);ctx.setLineDash([10,8]);
+    if(el.kind==='path'){ctx.setLineDash([]);ctx.fillStyle='#fff';const hr=Math.max(5,m*.011);el.pts.forEach(q=>{ctx.beginPath();ctx.arc(q[0]*S.W,q[1]*S.H,hr,0,7);ctx.fill();ctx.stroke()})}
+    else{
+      ctx.translate(el.x*S.W,el.y*S.H);
+      if(el.kind==='text'){ctx.rotate(el.rot*Math.PI/180);const mm=el._m,p=mm.px*.25;ctx.strokeRect(-mm.w/2-p,-mm.h/2-p,mm.w+2*p,mm.h+2*p)}
+      else{ctx.beginPath();ctx.arc(0,0,el._r,0,7);ctx.stroke()}
+    }
+    ctx.restore();
+    if(el.kind==='text'&&el.arrow){ctx.save();ctx.fillStyle='#ff5a7a';ctx.beginPath();ctx.arc(el.tx*S.W,el.ty*S.H,m*.022,0,7);ctx.fill();ctx.restore()}
+  }
+}
+function isDark(h){const n=parseInt(h.slice(1),16);return((n>>16)*.3+((n>>8)&255)*.59+(n&255)*.11)<110}
+
+/* ---------- captions panel ---------- */
+function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function panel(){
+  const box=$('#caps');
+  box.innerHTML=S.els.map((el,i)=>el.kind!=='text'?'':`<div class="cap${i===S.sel?' sel':''}" data-i="${i}">
+    <textarea aria-label="Caption text" data-k="text">${esc(el.text)}</textarea>
+    <div class="row"><label>Size</label><input type="range" data-k="size" min="0.4" max="2" step="0.05" value="${el.size}"></div>
+    <div class="row"><label>Tilt</label><input type="range" data-k="rot" min="-30" max="30" step="1" value="${Math.round(el.rot)}"></div>
+    <div class="row"><label class="chk"><input type="checkbox" data-k="heart"${el.heart?' checked':''}> Heart</label><label class="chk"><input type="checkbox" data-k="arrow"${el.arrow?' checked':''}> Arrow</label><button class="mini" data-act="flip">Flip curve</button><button class="mini" data-act="del">Remove</button></div>
+  </div>`).join('');
+  $('#bDel').disabled=S.sel<0;$('#oedit').hidden=!(S.sel>=0&&S.els[S.sel]&&S.els[S.sel].kind==='path');
+}
+$('#caps').addEventListener('input',e=>{
+  const c=e.target.closest('.cap');if(!c)return;const el=S.els[+c.dataset.i],k=e.target.dataset.k;
+  if(!k)return;
+  if(e.target.type==='checkbox'){el[k]=e.target.checked;if(k==='arrow'&&el.arrow&&el.tx==null){el.tx=S.subj.x;el.ty=S.subj.y}}
+  else if(e.target.type==='range')el[k]=+e.target.value;
+  else el[k]=e.target.value;
+  render();
+});
+$('#caps').addEventListener('focusin',e=>{const c=e.target.closest('.cap');if(c&&S.sel!==+c.dataset.i){snap();S.sel=+c.dataset.i;document.querySelectorAll('.cap').forEach(x=>x.classList.toggle('sel',x===c));$('#bDel').disabled=false;render()}});
+$('#caps').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const i=+b.closest('.cap').dataset.i;snap();
+  if(b.dataset.act==='del'){S.els.splice(i,1);S.sel=-1}else S.els[i].bend*=-1;
+  panel();render();
+});
+
+/* ---------- history ---------- */
+function snap(){hist.push(JSON.stringify(S.els.map(({_m,_r,...r})=>r)));if(hist.length>50)hist.shift();$('#bUndo').disabled=false}
+$('#bUndo').onclick=()=>{if(!hist.length)return;S.els=JSON.parse(hist.pop());S.sel=-1;$('#bUndo').disabled=!hist.length;panel();render()};
+
+/* ---------- loading ---------- */
+async function loadFile(f){
+  if(!f||!f.type.startsWith('image/'))return status('That file is not an image.');
+  status('Reading photo…');
+  const url=URL.createObjectURL(f);const im=new Image();
+  im.onload=async()=>{
+    const max=2400,k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));
+    S.W=Math.round(im.naturalWidth*k);S.H=Math.round(im.naturalHeight*k);
+    const c=document.createElement('canvas');c.width=S.W;c.height=S.H;c.getContext('2d').drawImage(im,0,0,S.W,S.H);
+    S.img=c;cv.width=S.W;cv.height=S.H;cv.hidden=false;$('#drop').hidden=true;
+    analyse();
+    // pick ink by brightness of the margins
+    const L=(lumAt(0,0,1,.3)+lumAt(0,.7,1,1))/2;
+    if(L>200&&S.color==='#ffffff')setColor('#111111');
+    S.pmask=null;S.ringKey=null;S.els=[];setDraw(false);
+    await fontsReady();hist.length=0;$('#bUndo').disabled=true;
+    autoLayout();panel();render();
+    ['#bAuto','#bAdd','#bSave','#bAI'].forEach(s=>$(s).disabled=false);
+    status('Drag any caption or doodle to move it. Drag the pink dot to aim an arrow.');
+    if(S.ppl)segment();
+    URL.revokeObjectURL(url);
+  };
+  im.onerror=()=>status('Could not open that photo. Try a JPG or PNG.');
+  im.src=url;
+}
+async function fontsReady(){try{await document.fonts.load(`40px "${S.font}"`)}catch(e){}}
+$('#file').onchange=e=>loadFile(e.target.files[0]);
+const st=$('#stage');
+st.addEventListener('dragover',e=>{e.preventDefault();st.classList.add('drag')});
+st.addEventListener('dragleave',()=>st.classList.remove('drag'));
+st.addEventListener('drop',e=>{e.preventDefault();st.classList.remove('drag');loadFile(e.dataTransfer.files[0])});
+$('#bNew').onclick=()=>$('#file').click();
+
+/* ---------- controls ---------- */
+$('#bAuto').onclick=()=>{snap();autoLayout(S.aiCaps&&Math.random()<.5?shuffle(S.aiCaps):null);panel();render()};
+$('#vibe').onchange=()=>{if(!S.img)return;S.aiCaps=null;snap();autoLayout();panel();render()};
+$('#cnt').oninput=e=>{$('#cntV').textContent=e.target.value};
+$('#cnt').onchange=()=>{if(S.img){snap();autoLayout(S.aiCaps);panel();render()}};
+$('#sz').oninput=e=>{S.scale=e.target.value/100;render()};
+$('#thk').oninput=e=>{S.thick=e.target.value/100;render()};
+$('#oth').oninput=e=>{S.oth=e.target.value/100;render()};
+$('#odash').onchange=e=>{S.odash=e.target.checked;render()};
+$('#frame').onchange=e=>{S.frame=e.target.value;render()};
+function setDraw(on){S.drawMode=on;const b=$('#bDraw');b.setAttribute('aria-pressed',on);b.textContent=on?'Cancel drawing':'Draw an outline by hand';b.classList.toggle('pri',on);cv.style.cursor=on?'crosshair':'grab';if(on){S.sel=-1;panel();render();status('Trace around the subject with your finger, then lift.')}}
+$('#bDraw').onclick=()=>{if(S.img)setDraw(!S.drawMode)};
+$('#bClr').onclick=()=>{if(!S.els.some(x=>x.kind==='path'))return;snap();S.els=S.els.filter(x=>x.kind!=='path');S.sel=-1;panel();render()};
+$('#ppl').onchange=e=>{S.ppl=e.target.checked;if(S.ppl)segment();else{snap();S.els=S.els.filter(x=>!x.auto);S.sel=-1;panel();render()}};
+function setOColor(c){S.ocolor=c;document.querySelectorAll('#osws .sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));$('#ocust').value=c;render()}
+$('#osws').innerHTML=SW.map(c=>`<button class="sw" data-c="${c}" style="background:${c}" aria-label="Outline ${c}" aria-pressed="${c==='#ffffff'}"></button>`).join('');
+$('#osws').onclick=e=>{const b=e.target.closest('.sw');if(b)setOColor(b.dataset.c)};
+$('#ocust').oninput=e=>setOColor(e.target.value);
+$('#bODel').onclick=()=>$('#bDel').click();
+$('#bSmooth').onclick=()=>{const el=S.els[S.sel];if(!el||el.kind!=='path')return;snap();const P=el.pts,n=P.length;el.pts=P.map((q,k)=>{const a=P[(k-1+n)%n],b=P[(k+1)%n];return[(a[0]+2*q[0]+b[0])/4,(a[1]+2*q[1]+b[1])/4]});render()};
+function resample(P,closed){
+  // P in image px; smooth, then even spacing
+  for(let it=0;it<2;it++){const n=P.length;P=P.map((q,k)=>{const a=P[(k-1+n)%n],b=P[(k+1)%n];return[(a[0]+2*q[0]+b[0])/4,(a[1]+2*q[1]+b[1])/4]})}
+  const pts=closed?[...P,P[0]]:P;let L=0;const cum=[0];for(let i=1;i<pts.length;i++){L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);cum.push(L)}
+  const N=Math.max(12,Math.min(60,Math.round(L/(md()*.045))));const out=[];let j=1;
+  for(let k=0;k<N;k++){const t=k*L/N;while(j<cum.length-1&&cum[j]<t)j++;const seg=cum[j]-cum[j-1]||1,u=(t-cum[j-1])/seg;out.push([pts[j-1][0]+(pts[j][0]-pts[j-1][0])*u,pts[j-1][1]+(pts[j][1]-pts[j-1][1])*u])}
+  return out;
+}
+function contours(M){
+  // trace outer boundaries of the mask's larger blobs, return arrays of image-px points pushed outward
+  const gw=Math.min(220,S.W),gh=Math.round(gw*S.H/S.W),g=document.createElement('canvas');g.width=gw;g.height=gh;const gc=g.getContext('2d');gc.drawImage(M,0,0,gw,gh);
+  const a=gc.getImageData(0,0,gw,gh).data,B=new Uint8Array(gw*gh);for(let i=0;i<gw*gh;i++)B[i]=a[i*4+3]>128?1:0;
+  const lab=new Int32Array(gw*gh),areas=[0];let L=0;
+  for(let i=0;i<gw*gh;i++)if(B[i]&&!lab[i]){L++;let area=0;const st=[i];lab[i]=L;while(st.length){const c=st.pop();area++;const x=c%gw,y=(c/gw)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=gw||ny>=gh)continue;const nb=ny*gw+nx;if(B[nb]&&!lab[nb]){lab[nb]=L;st.push(nb)}}}areas.push(area)}
+  const D=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]],at=(x,y,l)=>x>=0&&y>=0&&x<gw&&y<gh&&lab[y*gw+x]===l;
+  const sc=S.W/gw,gap=md()*.012,res=[];
+  for(let l=1;l<=L;l++){
+    if(areas[l]<gw*gh*.015)continue;
+    let s0=-1;for(let i=0;i<gw*gh;i++)if(lab[i]===l){s0=i;break}
+    const sx=s0%gw,sy=(s0/gw)|0;let cx=sx,cy=sy,b=4;const pts=[[sx,sy]];
+    for(let step=0;step<gw*gh;step++){
+      let found=false;
+      for(let k=1;k<=8;k++){const d=(b+k)%8,nx=cx+D[d][0],ny=cy+D[d][1];if(at(nx,ny,l)){const pd=(d+7)%8,px=cx+D[pd][0],py=cy+D[pd][1];cx=nx;cy=ny;b=D.findIndex(v=>v[0]===px-cx&&v[1]===py-cy);if(b<0)b=4;found=true;break}}
+      if(!found||(cx===sx&&cy===sy))break;pts.push([cx,cy]);
+    }
+    if(pts.length<8)continue;
+    let P=resample(pts.map(q=>[(q[0]+.5)*sc,(q[1]+.5)*sc]),true);const n=P.length;
+    P=P.map((q,k)=>{const a2=P[(k-1+n)%n],b2=P[(k+1)%n];let tx=b2[0]-a2[0],ty=b2[1]-a2[1];const tl=Math.hypot(tx,ty)||1;let nx=ty/tl,ny=-tx/tl;
+      const ix=Math.round((q[0]+nx*sc*2)/sc),iy=Math.round((q[1]+ny*sc*2)/sc);if(at(ix,iy,l)){nx=-nx;ny=-ny}
+      return[Math.min(S.W,Math.max(0,q[0]+nx*gap)),Math.min(S.H,Math.max(0,q[1]+ny*gap))]});
+    res.push(P);
+  }
+  return res;
+}
+let seg=null,segBusy=false;
+function loadScript(src){return new Promise((ok,no)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=no;document.head.appendChild(t)})}
+async function segment(){
+  if(!S.img||segBusy)return;segBusy=true;status('Finding the people in your photo… (first time takes a few seconds)');
+  try{
+    if(!seg){
+      await loadScript('mp/models.js');await loadScript('mp/selfie_segmentation.js');
+      const U={};for(const [k,v] of Object.entries(window.__MPF||{})){const bin=atob(v),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);U[k]=URL.createObjectURL(new Blob([u]))}
+      seg=new window.SelfieSegmentation({locateFile:f=>U[f]||('mp/'+f)});
+      seg.setOptions({modelSelection:0,selfieMode:false});
+      await seg.initialize();
+    }
+    const res=await new Promise((ok,no)=>{const t=setTimeout(()=>no(new Error('timeout')),30000);seg.onResults(r=>{clearTimeout(t);ok(r)});seg.send({image:S.img}).catch(no)});
+    const M=document.createElement('canvas');M.width=S.W;M.height=S.H;const mc=M.getContext('2d');
+    mc.drawImage(res.segmentationMask,0,0,S.W,S.H);
+    const d=mc.getImageData(0,0,S.W,S.H),a=d.data;let on=0;
+    for(let i=0;i<a.length;i+=4){const v=Math.max(a[i],a[i+3]===255?0:a[i+3]);const k=a[i+3]<255?a[i+3]:a[i];const y=k>140?255:0;a[i]=a[i+1]=a[i+2]=255;a[i+3]=y;if(y)on++}
+    mc.putImageData(d,0,0);
+    if(on<S.W*S.H*.01){status('No people found in this photo. Try drawing the outline by hand.');S.pmask=null;$('#ppl').checked=false;S.ppl=false}
+    else{S.pmask=M;snap();S.els=S.els.filter(x=>!x.auto);const cs=contours(M);cs.forEach(P=>S.els.unshift({kind:'path',auto:true,pts:P.map(q=>[q[0]/S.W,q[1]/S.H])}));panel();status('Outline added around the people. Tap the outline to reshape it by dragging its dots.')}
+  }catch(err){status('Automatic outline isn\'t available here. Use "Draw an outline by hand" instead.');$('#ppl').checked=false;S.ppl=false}
+  segBusy=false;render();
+}
+$('#shadow').onchange=e=>{S.shadow=e.target.checked;render()};
+$('#deco').onchange=e=>{S.deco=e.target.checked;if(!S.img)return;snap();if(!S.deco){S.els=S.els.filter(x=>x.kind==='text'||x.kind==='path');S.sel=-1;panel();render()}else{const t=S.els.filter(x=>x.kind==='text').map(x=>x.text);autoLayout(t);panel();render()}};
+$('#font').onchange=async e=>{S.font=e.target.value;await fontsReady();render()};
+function setColor(c){S.color=c;document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));$('#cust').value=c;render()}
+$('#sws').innerHTML=SW.map(c=>`<button class="sw" data-c="${c}" style="background:${c}" aria-label="Ink ${c}" aria-pressed="${c==='#ffffff'}"></button>`).join('');
+$('#sws').onclick=e=>{const b=e.target.closest('.sw');if(b)setColor(b.dataset.c)};
+$('#cust').oninput=e=>setColor(e.target.value);
+$('#bAdd').onclick=()=>{snap();S.els.push({kind:'text',text:'your words\nhere',x:.5,y:.2,size:1,rot:-4,heart:true,arrow:false,bend:1,tx:S.subj.x,ty:S.subj.y});S.sel=S.els.length-1;panel();render();const t=document.querySelector(`.cap[data-i="${S.sel}"] textarea`);if(t){t.focus();t.select()}};
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(!S.img)return;snap();S.els.push({kind:b.dataset.d,x:rnd(.3,.7),y:rnd(.3,.7),size:1,rot:rnd(-15,15)});S.sel=S.els.length-1;panel();render()});
+$('#bDel').onclick=()=>{if(S.sel<0)return;snap();S.els.splice(S.sel,1);S.sel=-1;panel();render()};
+
+/* ---------- dragging ---------- */
+let drag=null;
+function pt(e){const r=cv.getBoundingClientRect();return{x:((e.clientX-r.left)/r.width*S.CW-S.ox)/S.W,y:((e.clientY-r.top)/r.height*S.CH-S.oy)/S.H}}
+function hit(p){
+  if(S.sel>=0&&S.els[S.sel].kind==='path'){const el=S.els[S.sel];let bi=-1,bd=md()*.035;el.pts.forEach((q,k)=>{const d=Math.hypot((p.x-q[0])*S.W,(p.y-q[1])*S.H);if(d<bd){bd=d;bi=k}});if(bi>=0)return{i:S.sel,pi:bi}}
+  if(S.sel>=0){const el=S.els[S.sel];if(el.kind==='text'&&el.arrow&&Math.hypot((p.x-el.tx)*S.W,(p.y-el.ty)*S.H)<md()*.05)return{i:S.sel,tip:true}}
+  for(let i=S.els.length-1;i>=0;i--){
+    const el=S.els[i],dx=(p.x-el.x)*S.W,dy=(p.y-el.y)*S.H;
+    if(el.kind==='path'){if(el.pts.some(q=>Math.hypot((p.x-q[0])*S.W,(p.y-q[1])*S.H)<md()*.04))return{i};continue}
+    if(el.kind==='text'){const a=-el.rot*Math.PI/180,lx=dx*Math.cos(a)-dy*Math.sin(a),ly=dx*Math.sin(a)+dy*Math.cos(a),m=el._m,p2=m.px*.4;if(Math.abs(lx)<m.w/2+p2&&Math.abs(ly)<m.h/2+p2)return{i}}
+    else if(Math.hypot(dx,dy)<(el._r||40)*1.2)return{i};
+  }
+  return null;
+}
+cv.addEventListener('pointerdown',e=>{
+  const p=pt(e);
+  if(S.drawMode){cv.setPointerCapture(e.pointerId);S.live=[[p.x,p.y]];drag={draw:true};return}
+  const h=hit(p);
+  if(!h){if(S.sel>=0){S.sel=-1;panel();render()}return}
+  snap();cv.setPointerCapture(e.pointerId);
+  const el=S.els[h.i];drag={...h,p0:p,x0:h.tip?el.tx:el.x,y0:h.tip?el.ty:el.y,tx0:el.tx,ty0:el.ty,pts0:el.pts&&el.pts.map(q=>q.slice()),moved:false};
+  if(S.sel!==h.i){S.sel=h.i;panel()}render();
+});
+cv.addEventListener('pointermove',e=>{
+  if(!drag)return;const p=pt(e);
+  if(drag.draw){const l=S.live[S.live.length-1];if(Math.hypot((p.x-l[0])*S.W,(p.y-l[1])*S.H)>md()*.008){S.live.push([p.x,p.y]);render()}return}
+  const el=S.els[drag.i],dx=p.x-drag.p0.x,dy=p.y-drag.p0.y;
+  if(Math.abs(dx)+Math.abs(dy)>.003)drag.moved=true;
+  if(el.kind==='path'&&drag.pi!=null){const n=el.pts.length,sg=Math.max(1.2,n/28);el.pts=drag.pts0.map((q,k)=>{let d=Math.abs(k-drag.pi);d=Math.min(d,n-d);const w=Math.exp(-(d*d)/(2*sg*sg));return w<.02?q:[q[0]+dx*w,q[1]+dy*w]})}
+  else if(el.kind==='path'){el.pts=drag.pts0.map(q=>[q[0]+dx,q[1]+dy])}
+  else if(drag.tip){el.tx=drag.x0+dx;el.ty=drag.y0+dy}
+  else{el.x=drag.x0+dx;el.y=drag.y0+dy;if(el.tx!=null){el.tx=drag.tx0+dx;el.ty=drag.ty0+dy}}
+  render();
+});
+const end=()=>{
+  if(drag&&drag.draw){const L=S.live||[];S.live=null;drag=null;
+    if(L.length>6){snap();S.els.unshift({kind:'path',pts:resample(L.map(q=>[q[0]*S.W,q[1]*S.H]),true).map(q=>[q[0]/S.W,q[1]/S.H])});setDraw(false);status('Outline added. Drag it to move, or use Undo.')}else render();
+    render();return}
+  if(drag&&!drag.moved)hist.pop();drag=null;$('#bUndo').disabled=!hist.length;
+  if(S.sel>=0&&S.els[S.sel].kind==='text'){const t=document.querySelector(`.cap[data-i="${S.sel}"]`);if(t)t.scrollIntoView({block:'nearest',behavior:'smooth'})}};
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+
+/* ---------- save ---------- */
+let dl=null;
+if(/github\.io$/.test(location.hostname))$('#home').hidden=false;
+$('#bSave').onclick=async()=>{
+  render(true);
+  const png=S.frame==='round',blob=await new Promise(r=>cv.toBlob(r,png?'image/png':'image/jpeg',.93));
+  render();
+  if(dl){try{await dl.save({filename:png?'scribbled-photo.png':'scribbled-photo.jpg',data:blob});status('Saved.');return}catch(err){if(err&&err.code==='declined'){status('Save cancelled.');return}}}
+  const name=png?'scribbled-photo.png':'scribbled-photo.jpg';
+  if(!window.claude){
+    try{const f=new File([blob],name,{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[f]})&&/iPhone|iPad|Android/i.test(navigator.userAgent)){await navigator.share({files:[f]});return}}catch(err){if(err&&err.name==='AbortError')return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();status('Saved to your downloads.');return;
+  }
+  $('#outImg').src=URL.createObjectURL(blob);$('#modal').classList.add('on');
+};
+$('#mClose').onclick=()=>$('#modal').classList.remove('on');
+
+/* ---------- AI captions ---------- */
+let sample=null;
+(async()=>{
+  try{dl=await window.claude?.use?.('downloads')}catch(e){}
+  try{sample=await window.claude?.use?.('sample');if(sample){const l=await sample.limits();if(l&&l.images)$('#bAI').hidden=false;else sample=null}}catch(e){sample=null}
+})();
+$('#bAI').onclick=async()=>{
+  if(!sample||!S.img)return;
+  const b=$('#bAI');b.disabled=true;status('Looking at your photo…');
+  try{
+    const k=Math.min(1,1024/Math.max(S.W,S.H)),c=document.createElement('canvas');c.width=Math.round(S.W*k);c.height=Math.round(S.H*k);c.getContext('2d').drawImage(S.img,0,0,c.width,c.height);
+    const img=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+    const vibe=$('#vibe').selectedOptions[0].textContent;
+    const out=await sample.json(`Look at this photo. Write 8 short handwritten-doodle captions to scribble around it, like a cute Instagram "scribble" edit (examples: "good roads, better company", "just us", "little moments, big happiness", "grateful for today"). Rules: 2 to 6 words each, lowercase, warm and specific to what is actually in the photo (the people, place, activity, food, mood), no hashtags, no emoji, no quotes. Preferred vibe: ${vibe}. Reply with JSON only: {"captions":["...", "..."]}`,{images:[img],modelTier:'quick'});
+    const caps=(out&&Array.isArray(out.captions)?out.captions:[]).map(s=>String(s).replace(/[#"“”]/g,'').trim()).filter(s=>s&&s.length<48);
+    if(!caps.length)throw{message:'empty'};
+    S.aiCaps=caps;snap();autoLayout(caps);panel();render();status('Captions written from your photo. Edit any of them below.');
+  }catch(err){status(err&&err.code==='rate_limited'?'Too many tries — wait a minute and try again.':'Couldn\'t write captions just now. Shuffle still works.')}
+  b.disabled=false;
+};
+}
+</script>
+</body>
+</html>

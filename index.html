@@ -137,6 +137,8 @@ mark{background:linear-gradient(transparent 55%,var(--yel) 55%);color:inherit;pa
 .plinks a.go{background:var(--yel);border-color:var(--yel);color:var(--ink)}
 .plinks a:hover{background:var(--paper);color:var(--ink)}
 .plinks a:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.tools .proj{border:1.5px solid var(--line)}.tools .proj .shot{border-bottom-color:var(--line)}.tools .lead{color:#cfcbbf}
+.tools .soon{border:1.5px dashed var(--line);display:grid;place-items:center;text-align:center;padding:32px;color:var(--mute);min-height:220px}
 .more{margin-top:28px;display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center}
 .more a{font-weight:700;text-decoration:none;border-bottom:2px solid var(--ink)}
 @media(max-width:860px){.pgrid{grid-template-columns:minmax(0,1fr)}}
@@ -269,9 +271,10 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
       <a href="#subject"><span>01</span>Subject</a>
       <a href="#cases"><span>02</span>Case files</a>
       <a href="#projects"><span>03</span>Projects</a>
-      <a href="#toolkit"><span>04</span>Toolkit</a>
-      <a href="#record"><span>05</span>Record</a>
-      <a href="#hire"><span>06</span>Hire me</a>
+      <a href="#tools"><span>04</span>Tools</a>
+      <a href="#toolkit"><span>05</span>Toolkit</a>
+      <a href="#record"><span>06</span>Record</a>
+      <a href="#hire"><span>07</span>Hire me</a>
     </div>
     <button class="torch mono" id="torch" type="button" aria-pressed="false"><i></i><span id="tlabel">Torch</span></button>
   </div>
@@ -474,9 +477,50 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
   </div>
 </section>
 
+<section class="dark tools" id="tools">
+  <div class="wrap">
+    <div class="chead mono rv"><span class="chip">Ch. 04</span><hr>Tools</div>
+    <h2 class="big anton rv">Editing tools.<span class="serif">Free, no sign-up.</span></h2>
+    <p class="lead rv">Small tools I built for everyday edits. They run in your browser, so your photos never leave your phone.</p>
+    <div class="pgrid">
+      <article class="proj rv">
+        <div class="shot" aria-hidden="true"><svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice">
+          <defs><linearGradient id="scrSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb4b8"/><stop offset="1" stop-color="#5d7a64"/></linearGradient></defs>
+          <rect width="400" height="225" fill="url(#scrSky)"/>
+          <path d="M0 150 L170 95 L230 95 L400 150 V225 H0z" fill="#3f4a48"/><path d="M200 100 V225" stroke="#e8e4d8" stroke-width="3" stroke-dasharray="12 12"/>
+          <path d="M0 120 q40 -40 80 -20 t70 -10 V150 L0 170z" fill="#2f5a36"/><path d="M400 120 q-50 -30 -90 -10 t-60 0 L400 160z" fill="#3c6b3f"/>
+          <path d="M150 225 q0 -60 50 -70 q50 10 50 70z" fill="#16181c"/>
+          <circle cx="182" cy="118" r="20" fill="#2a2e35"/><circle cx="218" cy="112" r="23" fill="#3a3f47"/>
+          <path d="M150 225 q0 -60 50 -70 q50 10 50 70" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M160 102 a24 24 0 0 1 80 0" fill="none" stroke="#fff" stroke-width="3.5"/>
+          <g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round">
+            <path d="M70 70 q20 30 70 34" stroke-dasharray="5 6"/><path d="M132 98 l9 6 l-9 5"/>
+            <path d="M330 72 q-30 26 -70 30" stroke-dasharray="5 6"/><path d="M268 96 l-9 6 l9 5"/>
+            <path d="M330 175 q-20 -2 -50 -24" stroke-dasharray="5 6"/>
+            <path d="M356 120 q3 9 11 11 q-8 2 -11 11 q-3 -9 -11 -11 q8 -2 11 -11z"/>
+            <path d="M118 58 c-8 -7 -4 -15 2 -11 c6 -4 10 5 2 11z" stroke="#ff7aa2"/>
+          </g>
+          <g fill="#fff" font-family="Caveat,'Bradley Hand','Segoe Print',cursive" font-size="22">
+            <text x="30" y="52">just us</text><text x="268" y="50">good roads,</text><text x="272" y="70" font-size="18">better company</text><text x="318" y="200" font-size="19">grateful</text>
+          </g>
+        </svg></div>
+        <div class="pb">
+          <div class="ptop"><span class="num anton">T1</span><span class="mono">Photo editing · Web tool · 2026</span></div>
+          <h3 class="anton">Scribble my photo</h3>
+          <p>Add a photo and it gets doodled by itself: handwritten captions, dashed arrows aimed at the people, hearts and sparkles, and a white sticker outline around the subject. Every caption and line can be changed before saving.</p>
+          <ul><li>Places captions in the quiet parts of the photo, away from faces</li><li>Person outline from an on-device segmentation model, editable point by point</li><li>Fonts, ink and outline colours, thickness, frames, full-size export</li></ul>
+          <div class="pills mono"><span class="y">JavaScript</span><span class="y">Canvas</span><span>MediaPipe</span><span>WebAssembly</span></div>
+          <div class="plinks"><a class="go" href="/scribble/">Open the tool ↗</a><a href="https://github.com/arshad6789/arshad6789.github.io/tree/main/scribble" target="_blank" rel="noopener">Source code ↗</a></div>
+        </div>
+      </article>
+      <div class="soon mono rv">More tools coming soon</div>
+    </div>
+  </div>
+</section>
+
 <section class="paper" id="toolkit">
   <div class="wrap">
-    <div class="chead mono rv"><span class="chip">Ch. 04</span><hr>The toolkit</div>
+    <div class="chead mono rv"><span class="chip">Ch. 05</span><hr>The toolkit</div>
     <h2 class="big anton shadow rv">What I build<span class="serif">with.</span></h2>
     <div class="tk" id="tk"></div>
     <pre class="code rv"><code><span class="c">// a typical day: filter, secure, return</span>
@@ -491,7 +535,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 
 <section class="yel" id="record">
   <div class="wrap">
-    <div class="chead mono rv"><span class="chip">Ch. 05</span><hr>On the record</div>
+    <div class="chead mono rv"><span class="chip">Ch. 06</span><hr>On the record</div>
     <h2 class="big anton rv">The evidence,<span class="serif">in order.</span></h2>
     <div class="rec">
       <div>
@@ -543,7 +587,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 
 <section class="paper hire" id="hire">
   <div class="wrap">
-    <div class="chead mono rv"><span class="chip">Ch. 06</span><hr>Hire me</div>
+    <div class="chead mono rv"><span class="chip">Ch. 07</span><hr>Hire me</div>
     <h2 class="big anton rv">Pull me into<span class="serif">your team.</span></h2>
     <div class="pullbox" id="pullbox">
       <svg class="hand" id="hand" viewBox="0 0 560 260" aria-hidden="true">
@@ -580,7 +624,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
     <div class="panel" id="panel" tabindex="-1" aria-live="polite">
       <button class="close mono" id="close" type="button">Close ×</button>
       <div>
-        <p class="mono" style="color:#a9a6c4">Ch. 06 — You pulled</p>
+        <p class="mono" style="color:#a9a6c4">Ch. 07 — You pulled</p>
         <p class="mono" style="margin-top:14px">Enough about my portfolio.</p>
         <p class="serif">Let's talk about what I can build for you.</p>
         <h3 class="anton">Arshad Muhammed Hashim</h3>
