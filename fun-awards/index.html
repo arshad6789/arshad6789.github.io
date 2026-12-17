@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DataFloat Fun Awards 2027 — Vote</title>
-<meta name="description" content="Live voting for the 2027 DataFloat Fun Awards. Enter your code and vote.">
+<meta name="description" content="Live voting for the 2027 DataFloat Fun Awards. Sign in with your employee ID and vote.">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
+<script src="qrcode.js" defer></script>
 <style>
 
 /* VOICE: a loud, happy awards night — playful, but the ballot itself is clear and calm.
@@ -172,6 +172,20 @@ footer{padding:28px max(5vw,16px) 40px;text-align:center;color:var(--mute);font-
 .cc.used{opacity:.4;text-decoration:line-through}
 .acts .btn{min-height:44px}
 #print{display:none}
+textarea#peoplePaste{width:100%;font:15px/1.5 ui-monospace,monospace;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#0f1540;color:var(--ink);resize:vertical}
+.psearch{width:100%;min-height:44px;font-size:16px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:#0f1540;color:var(--ink);margin-top:8px}
+.plist{max-height:320px;overflow:auto;margin-top:8px;display:grid;gap:4px}
+.prow{display:grid;grid-template-columns:minmax(0,90px) minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 8px;border-radius:10px;background:#0f1540;font-size:14px}
+.prow .id{font-family:ui-monospace,monospace;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+.prow .st{font-size:12px;color:var(--mute);white-space:nowrap}.prow .st.v{color:var(--teal)}
+.prow .btn{min-height:34px;padding:4px 12px;font-size:13px}
+.qrlay[hidden]{display:none}
+.qrlay{position:fixed;inset:0;z-index:20;background:#05071acc;display:grid;place-items:center;padding:16px}
+.qrbox{background:#fff;color:#111;border-radius:28px;padding:clamp(20px,4vw,40px);text-align:center;max-width:min(92vw,640px)}
+#qrBig svg{width:min(70vmin,460px);height:auto;display:block;margin:12px auto}
+.q1{font:400 clamp(34px,6vw,56px)/1 Anton,sans-serif;margin:0}.q2{font-weight:700;font-size:clamp(16px,2.4vw,22px);margin:4px 0;word-break:break-all}.q3{color:#555;margin:0 0 16px}
+.qrbox .btn.ghost{color:#111;border-color:#ccc}
+#idIn{text-transform:uppercase;letter-spacing:.08em;font-weight:700}
 @media print{
   body{background:#fff!important;color:#000}
   body>*:not(#print){display:none!important}
@@ -248,16 +262,23 @@ footer{padding:28px max(5vw,16px) 40px;text-align:center;color:var(--mute);font-
       </div>
     </div>
     <div class="hrow">
-      <h3 style="font-size:22px;margin-bottom:6px">Voting codes</h3>
-      <p class="note" id="codeInfo" style="margin:0 0 12px"></p>
-      <div class="addf"><input id="codeCount" type="number" min="1" max="300" value="50" aria-label="How many codes" style="max-width:130px"><button class="btn" data-act="makecodes">Make codes</button></div>
-      <div class="acts" style="margin-top:12px"><button class="btn teal" data-act="printnew">Print unused slips</button><button class="btn ghost" data-act="printall">Print all slips</button><button class="btn ghost" data-act="copycodes">Copy unused codes</button></div>
-      <p class="note" style="margin-top:10px">Each slip has a QR code. Scanning it opens this page with the code filled in. Give one code per person; greyed-out codes have already voted.</p>
-      <div class="codegrid" id="codeGrid"></div>
+      <h3 style="font-size:22px;margin-bottom:6px">Voting QR for the screen</h3>
+      <p class="note" style="margin:0 0 12px">Show one QR on the projector. Everyone scans it and signs in with their employee ID.</p>
+      <button class="btn teal" data-act="showqr">Show voting QR</button>
+    </div>
+    <div class="hrow">
+      <h3 style="font-size:22px;margin-bottom:6px">Staff list</h3>
+      <p class="note" id="peopleInfo" style="margin:0 0 12px"></p>
+      <label class="note" for="peoplePaste" style="display:block;margin-bottom:6px">Paste from Excel: one person per line, <b>employee ID</b> then <b>name</b> (two columns, or "ID, Name").</label>
+      <textarea id="peoplePaste" rows="5" placeholder="DF101	Neha S&#10;DF102	Rahul K&#10;DF103, Arjun"></textarea>
+      <div class="acts" style="margin-top:10px"><button class="btn" data-act="addpeople">Add / update people</button><button class="btn ghost" data-act="replacepeople">Replace whole list</button></div>
+      <p class="note" style="margin-top:14px">Someone's ID locked on the wrong phone, or they changed phones? Find them and tap <b>Reset</b>. That frees the ID and removes its votes so they can vote again.</p>
+      <input id="peopleSearch" class="psearch" placeholder="Search by name or ID" autocomplete="off">
+      <div class="plist" id="peopleList"></div>
     </div>
     <div class="hrow">
       <h3 style="font-size:22px;margin-bottom:6px">Before the event</h3>
-      <p class="note" style="margin:0 0 12px">Testing done? Clear the test votes so the night starts at zero. Codes stay valid.</p>
+      <p class="note" style="margin:0 0 12px">Testing done? This deletes every vote and unlocks every phone, so the night starts at zero. Your staff list stays.</p>
       <button class="btn red" data-act="clearvotes">Clear all votes</button>
     </div>
   </div>
@@ -265,10 +286,10 @@ footer{padding:28px max(5vw,16px) 40px;text-align:center;color:var(--mute);font-
 </main>
 
 <p class="who" id="who"></p>
-<footer>One code per person, one vote per award. You can change your vote until the host closes that award. Results show names and totals, never who voted for whom.</footer>
+<footer>One employee ID per person, one vote per award. You can change your vote until the host closes that award. Results show names and totals, never who voted for whom.</footer>
 <div class="toast" id="toast" role="status"></div>
 
-<div id="print"></div>
+<div class="qrlay" id="qrlay" hidden><div class="qrbox"><p class="q1">Scan to vote</p><div id="qrBig"></div><p class="q2" id="qrUrl"></p><p class="q3">Sign in with your employee ID</p><button class="btn ghost" data-act="hideqr">Close</button></div></div>
 <script>
 {
 const SB_URL = "https://dgiynxnyuaguwffhraha.supabase.co";
@@ -292,16 +313,17 @@ async function rpc(fn, args){
 /* ---------- state ---------- */
 const normCode = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const fmtCode = c => c.slice(0, 3) + "-" + c.slice(3);
-let code = normCode(store.get("dfa.code")), hostKey = store.get("dfa.host") || "";
+let code = store.get("dfa.emp") || "", hostKey = store.get("dfa.host") || "";
+let device = store.get("dfa.device");
+if (!device) { const a = new Uint8Array(18); crypto.getRandomValues(a); device = Array.from(a, x => x.toString(16).padStart(2, "0")).join(""); store.set("dfa.device", device); }
+let me = null, confirmMe = null, people = null, peopleQ = "", joined = 0;
 let isHost = false, wantHost = false;
 {
   const h = location.hash.slice(1);
-  const m = h.match(/^c=([A-Za-z0-9-]+)$/);
-  if (m) { code = normCode(m[1]); store.set("dfa.code", code); history.replaceState(null, "", location.pathname); }
   if (h === "host") wantHost = true;
 }
 let cfg = null, my = {}, results = [], voters = 0, ballots = 0, codesTotal = 0, codeValid = null, loaded = false, netErr = false;
-let pending = null, busy = false, editing = null, resCat = "", codeList = null;
+let pending = null, busy = false, editing = null, resCat = "";
 const widths = {};
 
 const cats = () => Array.isArray(cfg?.categories) ? cfg.categories : [];
@@ -355,11 +377,17 @@ function renderStage(){
       <p class="hint"><a href="#" data-act="voter">I'm a voter</a></p></form>`;
     return;
   }
+  if (!isHost && confirmMe) {
+    el.innerHTML = `<div class="gate"><span class="kicker">Almost there</span><h2>Are you ${esc(confirmMe.name)}?</h2>
+      <p class="desc">Employee ID ${esc(confirmMe.id)}. This phone will be your ballot for the night.</p>
+      <div class="wrow"><button class="btn" data-act="itsme">Yes, that's me</button><button class="btn ghost" data-act="notme">No, wrong ID</button></div></div>`;
+    return;
+  }
   if (!isHost && (!code || codeValid === false)) {
-    el.innerHTML = `<form class="gate" id="codeForm"><span class="kicker">Welcome</span><h2>Enter your voting code</h2>
-      <p class="desc">You'll find it on your slip or in your message. One code, one vote per award.</p>
-      ${codeValid === false && code ? `<p class="bad">That code didn't work. Check it and try again.</p>` : ""}
-      <div class="wrow"><input id="codeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABC-123" value="${esc(code ? fmtCode(code) : "")}" required><button class="btn" type="submit">Start voting</button></div></form>`;
+    el.innerHTML = `<form class="gate" id="codeForm"><span class="kicker">Welcome</span><h2>Enter your employee ID</h2>
+      <p class="desc">One person, one vote per award. Your ID locks to this phone.</p>
+      <div class="wrow"><input id="idIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="Employee ID" required><button class="btn" type="submit">Start voting</button></div>
+      <p class="hint">Problem signing in? Find the host.</p></form>`;
     return;
   }
   if (!loaded) { el.innerHTML = wait("Getting the stage ready…", netErr ? "Can't reach the ballot box. Check your connection." : "Connecting to the live ballot box."); return; }
@@ -410,7 +438,7 @@ function renderResults(){
   if (!cat) { $("#resBig").innerHTML = `<p class="empty">No categories yet.</p>`; $("#resMini").innerHTML = ""; return; }
   const {rows, total} = tally(cat), st = status(cat.id), top = rows[0]?.c || 0, max = Math.max(top, 1);
   $("#resBig").innerHTML = `<div class="bt"><div class="e">${esc(cat.emoji)}</div><h3>${esc(cat.title)}</h3><span class="chip ${st}">${{open:"Voting now",closed:"Decided",soon:"Coming up"}[st]}</span></div>
-    <p class="meta">${total} vote${total === 1 ? "" : "s"}${codesTotal ? ` · ${Math.round(total / codesTotal * 100)}% of ${codesTotal} codes` : ""}${rows.length ? ` · ${rows.length} name${rows.length === 1 ? "" : "s"}` : ""}</p>
+    <p class="meta">${total} vote${total === 1 ? "" : "s"}${codesTotal ? ` · ${Math.round(total / codesTotal * 100)}% of ${codesTotal} staff` : ""}${rows.length ? ` · ${rows.length} name${rows.length === 1 ? "" : "s"}` : ""}</p>
     ${rows.length ? `<div class="chart">${rows.slice(0, 12).map(r => {
       const k = "big/" + cat.id + "/" + r.id, w = Math.round(r.c / max * 100), p = total ? Math.round(r.c / total * 100) : 0;
       return `<div class="crow${r.c === top ? " lead" : ""}"><span class="who">${esc(r.name)}</span><div class="trk"><div class="bar2" data-k="${esc(k)}" data-w="${w}" style="width:${widths[k] ?? 0}%"></div></div><div class="num"><b>${r.c}</b><span>${p}%</span></div></div>`;
@@ -440,9 +468,11 @@ function renderHost(){
       }).join("")}</details>` : "";
     return `<div class="hrow"><div class="htop"><h3>${esc(c.emoji)} ${esc(c.title)}</h3><span class="chip ${st}">${{open:"Voting now",closed:"Decided",soon:"Coming up"}[st]} · ${t.total} votes</span><div class="acts">${btns}${reset}${del}</div></div>${merge}</div>`;
   }).join("");
-  const used = codeList ? codeList.filter(x => x.used).length : 0;
-  $("#codeInfo").textContent = codeList ? `${codeList.length} code${codeList.length === 1 ? "" : "s"} made · ${used} used so far` : `${codesTotal} codes made`;
-  $("#codeGrid").innerHTML = codeList && codeList.length ? codeList.map(x => `<span class="cc${x.used ? " used" : ""}">${fmtCode(x.code)}</span>`).join("") : "";
+  const pv = people ? people.filter(x => x.votes > 0).length : voters;
+  $("#peopleInfo").textContent = codesTotal ? `${codesTotal} people on the list · ${joined} signed in · ${pv} voted` : "No staff list yet. Paste it below.";
+  const q = peopleQ.trim().toLowerCase();
+  const rows = (people || []).filter(x => !q || x.name.toLowerCase().includes(q) || x.id.toLowerCase().includes(q));
+  $("#peopleList").innerHTML = people ? (rows.slice(0, 200).map(x => `<div class="prow"><span class="id">${esc(x.id)}</span><span>${esc(x.name)}</span><span class="st${x.votes ? " v" : ""}">${x.votes ? `voted ${x.votes}` : x.joined ? "signed in" : "not yet"}</span>${x.joined ? `<button class="btn ghost" data-act="resetp" data-id="${esc(x.id)}">Reset</button>` : "<span></span>"}</div>`).join("") || `<p class="note">${q ? "No match." : ""}</p>`) : "";
 }
 
 function renderTop(){
@@ -452,13 +482,13 @@ function renderTop(){
   $("#stBallots").textContent = loaded ? ballots : "–";
   $("#stVoters").textContent = loaded ? voters : "–";
   $("#stDone").textContent = loaded ? `${cats().filter(c => status(c.id) === "closed").length}/${cats().length}` : "–";
-  $("#who").innerHTML = isHost ? `Host mode · <a href="#" data-act="hostout">sign out</a>` : code && codeValid ? `Voting as ${fmtCode(code)} · <a href="#" data-act="codeout">use another code</a>` : "";
+  $("#who").innerHTML = isHost ? `Host mode · <a href="#" data-act="hostout">sign out</a>` : me && codeValid ? `Voting as ${esc(me.name)} (${esc(me.id)})` : "";
 }
 
 /* live updates re-render; keep whatever someone is typing */
 function render(){
   const keep = {}, focus = document.activeElement?.id;
-  document.querySelectorAll("input[id]").forEach(i => { keep[i.id] = [i.value, i.selectionStart]; });
+  document.querySelectorAll("input[id], textarea[id]").forEach(i => { keep[i.id] = [i.value, i.selectionStart]; });
   const openMerge = new Set([...document.querySelectorAll("details.merge[open]")].map(d => d.dataset.cat));
   renderTop(); renderStage(); renderResults(); renderBoard(); renderHost();
   for (const [id, [v]] of Object.entries(keep)) { const i = document.getElementById(id); if (i && !i.value && i.type !== "password") i.value = v; }
@@ -480,11 +510,11 @@ async function refresh(){
   try {
     if (isHost) {
       const s = await rpc("awards_admin_state", {p_token: hostKey});
-      cfg = s.config; results = s.results || []; voters = s.voters; ballots = s.ballots; codesTotal = s.codes; my = {};
-    } else if (code) {
-      const s = await rpc("awards_state", {p_code: code});
-      cfg = s.config; results = s.results || []; voters = s.voters; ballots = s.ballots; my = s.my || {}; codeValid = s.valid;
-      if (!s.valid) store.set("dfa.code", null);
+      cfg = s.config; results = s.results || []; voters = s.voters; ballots = s.ballots; codesTotal = s.people; joined = s.joined; my = {};
+    } else if (code && !confirmMe) {
+      const s = await rpc("awards_state", {p_emp: code, p_device: device});
+      cfg = s.config; results = s.results || []; voters = s.voters; ballots = s.ballots; my = s.my || {}; codeValid = s.valid; me = s.me;
+      if (!s.valid) { store.set("dfa.emp", null); code = ""; toast("Please sign in again with your employee ID"); }
     } else { inflight = false; render(); return; }
     loaded = true; netErr = false;
     if (pending && cfg?.active !== pending.cat) pending = null;
@@ -496,7 +526,23 @@ async function refresh(){
   inflight = false;
   render();
 }
-async function loadCodes(){ try { codeList = await rpc("awards_admin_codes", {p_token: hostKey}); } catch (e) { toast(e.message); } render(); }
+async function loadCodes(){ try { people = await rpc("awards_admin_people", {p_token: hostKey}); } catch (e) { toast(e.message); } render(); }
+function parsePeople(text){
+  return text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+    const parts = l.includes("\t") ? l.split("\t") : l.split(/\s*[,;]\s*/);
+    return {id: (parts[0] || "").trim(), name: parts.slice(1).join(" ").trim()};
+  }).filter(r => r.id && /\d/.test(r.id));
+}
+async function savePeople(replace){
+  const rows = parsePeople($("#peoplePaste").value);
+  if (!rows.length) { toast("Paste the list first: ID and name on each line"); return; }
+  try {
+    const r = await rpc("awards_admin_set_people", {p_token: hostKey, p_rows: rows, p_replace: replace});
+    toast(`Saved: ${r.added} added, ${r.updated} updated${replace ? `, ${r.removed} removed` : ""}`);
+    $("#peoplePaste").value = "";
+    loadCodes(); refresh();
+  } catch (e) { toast(e.message); }
+}
 
 async function saveCfg(fn){
   if (!isHost || !cfg) return;
@@ -514,7 +560,7 @@ async function castVote(){
   busy = true; render();
   try {
     const changed = !!myVote(cat);
-    await rpc("awards_vote", {p_code: code, p_category: cat, p_name: name});
+    await rpc("awards_vote", {p_emp: code, p_device: device, p_category: cat, p_name: name});
     my[cat] = name; pending = null; editing = null;
     toast(changed ? "Vote updated ✓" : "Vote saved! 🎉");
   } catch (e) { toast(e.message); pending = null; }
@@ -522,22 +568,14 @@ async function castVote(){
   await refresh();
 }
 
-/* ---------- print slips ---------- */
-function qrSvg(text){
-  if (typeof qrcode !== "function") return "";
-  const q = qrcode(0, "M"); q.addData(text); q.make();
-  return q.createSvgTag({cellSize: 3, margin: 0, scalable: true});
-}
-function printSlips(onlyUnused){
-  const list = (codeList || []).filter(x => !onlyUnused || !x.used);
-  if (!list.length) { toast("Make some codes first"); return; }
-  $("#print").innerHTML = `<div class="slips">${list.map(x => `<div class="slip"><div class="qr">${qrSvg(SITE + "#c=" + x.code)}</div><div><p class="s1">DataFloat Fun Awards 2027</p><p class="s2">Your voting code</p><p class="s3">${fmtCode(x.code)}</p><p class="s4">Scan, or open ${esc(SITE.replace(/^https?:\/\//, ""))}</p></div></div>`).join("")}</div>`;
-  setTimeout(() => window.print(), 300);
-}
-async function copyCodes(){
-  const list = (codeList || []).filter(x => !x.used);
-  const text = list.map(x => `${fmtCode(x.code)}  ${SITE}#c=${x.code}`).join("\n");
-  try { await navigator.clipboard.writeText(text); toast(`Copied ${list.length} unused codes with links`); } catch { toast("Couldn't copy here"); }
+/* ---------- event QR ---------- */
+function showQr(){
+  if (typeof qrcode !== "function") { toast("QR couldn't load. Check the internet."); return; }
+  const q = qrcode(0, "M"); q.addData(SITE); q.make();
+  $("#qrBig").innerHTML = q.createSvgTag({cellSize: 8, margin: 0, scalable: true});
+  $("#qrUrl").textContent = SITE.replace(/^https?:\/\//, "");
+  $("#qrlay").hidden = false;
+  $("#qrlay").requestFullscreen?.().catch(() => {});
 }
 
 /* ---------- events ---------- */
@@ -546,11 +584,12 @@ document.addEventListener("submit", async e => {
   const f = e.target;
   if (f.id === "codeForm") {
     e.preventDefault();
-    const c = normCode($("#codeIn").value);
-    if (c.length !== 6) { toast("Codes have 6 letters or numbers"); return; }
-    code = c; codeValid = null; loaded = false; store.set("dfa.code", c); render();
-    await refresh();
-    if (codeValid) { store.set("dfa.code", c); toast("You're in! 🎉"); }
+    const id = $("#idIn").value.trim();
+    if (!id) return;
+    const btn = f.querySelector("button"); btn.disabled = true;
+    try { const r = await rpc("awards_join", {p_emp: id, p_device: device}); confirmMe = {...r, typed: id}; render(); }
+    catch (err) { toast(err.message); }
+    btn.disabled = false;
     return;
   }
   if (f.id === "hostForm") {
@@ -572,6 +611,7 @@ document.addEventListener("submit", async e => {
 });
 document.addEventListener("change", e => {
   if (e.target.id === "resSel") { resCat = e.target.value; render(); return; }
+  if (e.target.id === "peopleSearch") return;
   const s = e.target.closest("[data-merge]"); if (!s) return;
   const c = s.dataset.merge, k = s.dataset.k, to = s.value;
   saveCfg(x => {
@@ -589,8 +629,21 @@ document.addEventListener("click", async e => {
   else if (a === "confirm") castVote();
   else if (a === "edit") { editing = cfg?.active || null; renderStage(); const i = document.querySelector("#voteForm input"); if (i) { i.focus(); i.select(); } }
   else if (a === "stopedit") { editing = null; pending = null; renderStage(); }
-  else if (a === "codeout") { code = ""; codeValid = null; my = {}; store.set("dfa.code", null); render(); }
-  else if (a === "hostout") { isHost = false; hostKey = ""; store.set("dfa.host", null); codeList = null; history.replaceState(null, "", location.pathname); render(); refresh(); }
+  else if (a === "itsme") { code = confirmMe.typed; me = {id: confirmMe.id, name: confirmMe.name}; store.set("dfa.emp", code); confirmMe = null; codeValid = null; loaded = false; render(); await refresh(); toast(`Hi ${me.name}! 🎉`); }
+  else if (a === "notme") { try { await rpc("awards_release", {p_emp: confirmMe.typed, p_device: device}); } catch {} confirmMe = null; render(); }
+  else if (a === "showqr") showQr();
+  else if (a === "hideqr") { $("#qrlay").hidden = true; if (document.fullscreenElement) document.exitFullscreen?.(); }
+  else if (a === "addpeople") savePeople(false);
+  else if (a === "replacepeople") {
+    if (Date.now() - clearArmed > 4000) { clearArmed = Date.now(); b.textContent = "Tap again: anyone not in the pasted list is removed"; setTimeout(() => { b.textContent = "Replace whole list"; }, 4000); return; }
+    clearArmed = 0; savePeople(true);
+  }
+  else if (a === "resetp") {
+    const id = b.dataset.id;
+    if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Sure?"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Reset"; }, 3000); return; }
+    try { await rpc("awards_admin_reset_person", {p_token: hostKey, p_emp: id}); toast(`${id} reset. They can sign in again.`); loadCodes(); refresh(); } catch (err) { toast(err.message); }
+  }
+  else if (a === "hostout") { isHost = false; hostKey = ""; store.set("dfa.host", null); people = null; history.replaceState(null, "", location.pathname); render(); refresh(); }
   else if (a === "voter") { wantHost = false; history.replaceState(null, "", location.pathname); render(); }
   else if (a === "pickres") { resCat = c; render(); }
   else if (a === "full") { const r = $("#res"); if (document.fullscreenElement) document.exitFullscreen?.(); else r.requestFullscreen?.().catch(() => toast("Full screen isn't available here")); }
@@ -604,23 +657,14 @@ document.addEventListener("click", async e => {
     $("#ncTitle").value = $("#ncEmoji").value = $("#ncDesc").value = "";
     saveCfg(x => { let id = slug(t); while (x.categories.some(y => y.id === id)) id += "x"; x.categories.push({id, emoji: em, title: t, desc: d}); });
   }
-  else if (a === "makecodes") {
-    const n = Math.round(+$("#codeCount").value);
-    if (!(n >= 1 && n <= 300)) { toast("Choose 1 to 300 codes"); return; }
-    b.disabled = true;
-    try { const made = await rpc("awards_admin_new_codes", {p_token: hostKey, p_count: n}); toast(`Made ${made.length} new codes`); await loadCodes(); refresh(); }
-    catch (err) { toast(err.message); }
-    b.disabled = false;
-  }
-  else if (a === "printall") printSlips(false);
-  else if (a === "printnew") printSlips(true);
-  else if (a === "copycodes") copyCodes();
   else if (a === "clearvotes") {
     if (Date.now() - clearArmed > 4000) { clearArmed = Date.now(); b.textContent = "Tap again to delete every vote"; setTimeout(() => { b.textContent = "Clear all votes"; }, 4000); return; }
     clearArmed = 0;
-    try { await rpc("awards_admin_clear_votes", {p_token: hostKey}); toast("All votes cleared"); refresh(); loadCodes(); } catch (err) { toast(err.message); }
+    try { await rpc("awards_admin_clear_votes", {p_token: hostKey}); toast("All votes cleared and phones unlocked"); refresh(); loadCodes(); } catch (err) { toast(err.message); }
   }
 });
+
+document.addEventListener("input", e => { if (e.target.id === "peopleSearch") { peopleQ = e.target.value; renderHost(); } });
 
 /* ---------- start ---------- */
 (async () => {
@@ -631,6 +675,7 @@ document.addEventListener("click", async e => {
   render();
   await refresh();
   setInterval(() => { if (!document.hidden) refresh(); }, 2500);
+  setInterval(() => { if (!document.hidden && isHost) loadCodes(); }, 10000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 })();
 }
