@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DataFloat Fun Awards 2027 — Vote</title>
+<meta name="description" content="Live voting for the 2027 DataFloat Fun Awards. Enter your code and vote.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
+<style>
+
+/* VOICE: a loud, happy awards night — playful, but the ballot itself is clear and calm.
+   IDEA: the stage at an awards show: one spotlight category at a time, a scoreboard behind it.
+   PICTURE: a drawn gold trophy under a spotlight, then the live ballot itself.
+   COLOUR and TYPE: night indigo, trophy gold, teal for "your vote"; Anton for names on stage, Poppins for everything else.
+   LAYOUT: poster header, the stage card, the scoreboard grid, the host desk for the owner only. */
+:root{color-scheme:dark;--bg:#0b0f2a;--bg2:#121845;--card:#182058;--line:#2b3478;--ink:#f6f3ea;--mute:#aab1da;--gold:#ffc83d;--gold2:#e09a12;--teal:#2edcc8;--red:#ff5a64}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance;letter-spacing:.01em}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+.hero{background:radial-gradient(120% 90% at 50% 0%,#2a3590 0%,#141a4c 45%,var(--bg) 100%);text-align:center;padding-bottom:8px}
+.hero svg{width:min(210px,46vw);height:auto;display:block;margin:0 auto -6px}
+.hero h1{font-size:clamp(36px,7vw,64px);color:var(--gold)}
+.hero h1 span{display:block;color:var(--ink);font-size:.62em;margin-bottom:4px}
+.live{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 14px;border-radius:99px;background:rgba(255,90,100,.14);color:#ffd3d6;font-weight:600;font-size:14px}
+.live i{width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 rgba(255,90,100,.7);animation:pulse 1.6s infinite}
+.live.off{background:rgba(170,177,218,.12);color:var(--mute)}.live.off i{background:var(--mute);animation:none}
+@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(255,90,100,0)}100%{box-shadow:0 0 0 0 rgba(255,90,100,0)}}
+.stats{display:flex;justify-content:center;gap:clamp(18px,5vw,48px);flex-wrap:wrap;margin-top:18px;color:var(--mute);font-size:14px}
+.stats b{display:block;font:28px/1 Anton,sans-serif;color:var(--ink);letter-spacing:.02em}
+
+
+.stage{max-width:820px;margin:0 auto;background:linear-gradient(180deg,var(--card),#121947);border:1px solid var(--line);border-radius:28px;padding:clamp(20px,4vw,40px);box-shadow:0 30px 60px -30px #000}
+.kicker{display:inline-block;color:var(--bg);background:var(--gold);font-weight:700;font-size:13px;padding:4px 12px;border-radius:99px}
+.emoji{font-size:clamp(46px,9vw,72px);line-height:1}
+.stage h2{font-size:clamp(34px,6vw,52px);margin:10px 0 6px}
+.desc{color:var(--mute);margin:0 0 22px;max-width:60ch}
+.cathead{display:flex;gap:18px;align-items:center}
+.noms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.nom{min-height:64px;padding:14px 18px;border-radius:16px;border:2px solid var(--line);background:#0f1540;color:var(--ink);font-weight:600;font-size:18px;text-align:left;transition:transform .15s,border-color .15s,background .15s}
+.nom:hover{border-color:var(--gold);transform:translateY(-2px)}
+.nom.pick{border-color:var(--gold);background:#2a2a4a}
+.confirm{margin-top:16px;padding:16px 18px;border-radius:16px;background:rgba(255,200,61,.1);border:1px solid rgba(255,200,61,.4);display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.confirm p{margin:0;flex:1 1 240px}
+.btn{min-height:46px;padding:10px 20px;border-radius:12px;border:0;font-weight:700;background:var(--gold);color:#1a1300}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.teal{background:var(--teal);color:#032b27}
+.btn.red{background:transparent;color:var(--red);border:1px solid rgba(255,90,100,.5)}
+.btn:disabled{opacity:.5;cursor:default}
+.locked{display:flex;align-items:center;gap:10px;color:var(--teal);font-weight:600;margin-bottom:14px}
+.wait{text-align:center;padding:18px 0}
+.wait h2{font-size:clamp(30px,5vw,44px);margin:12px 0 8px}
+.wait p{color:var(--mute);margin:0 auto;max-width:46ch}
+.dots i{display:inline-block;width:10px;height:10px;margin:0 4px;border-radius:50%;background:var(--gold);animation:hop 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes hop{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-8px);opacity:1}}
+.bars{display:grid;gap:10px}
+.bar{position:relative;display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 16px;border-radius:12px;background:#0f1540;overflow:hidden;min-height:50px}
+.fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#3b46a8,#5a63c8);transition:width .8s cubic-bezier(.2,.8,.2,1);width:0}
+.bar.lead .fill{background:linear-gradient(90deg,var(--gold2),var(--gold))}
+.bar.lead .nm,.bar.lead .ct{color:#1a1300}
+.bar.mine{box-shadow:inset 0 0 0 2px var(--teal)}
+.nm,.ct{position:relative;font-weight:600}
+.nm em{font-style:normal;font-size:12px;font-weight:700;background:var(--teal);color:#032b27;padding:2px 8px;border-radius:99px;margin-left:6px;white-space:nowrap}
+.ct{white-space:nowrap;font-variant-numeric:tabular-nums}
+.tot{color:var(--mute);font-size:14px;margin:10px 0 0}
+.empty{color:var(--mute);margin:0}
+.write label{display:block;font-weight:600;margin-bottom:10px}
+.wrow{display:flex;gap:10px;flex-wrap:wrap}
+.wrow input{flex:1 1 220px;min-height:56px;font-size:18px;padding:12px 16px;border-radius:14px;border:2px solid var(--line);background:#0f1540;color:var(--ink)}
+.wrow input:focus{border-color:var(--gold);outline:none}
+.wrow .btn{min-height:56px;padding:0 28px;font-size:17px}
+.btn.sm{min-height:36px;padding:6px 14px;font-size:14px;margin-left:6px}
+.hint{color:var(--mute);font-size:14px;margin:10px 0 0}
+
+
+.res{border-top:1px solid var(--line);background:linear-gradient(180deg,#0d1236,var(--bg))}
+.res h2{font-size:clamp(30px,4.5vw,42px)}
+.rhead{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.rctl{display:flex;gap:8px;flex-wrap:wrap}
+.rctl select{min-height:46px;font-size:16px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:#0f1540;color:var(--ink)}
+.big{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:clamp(18px,3vw,32px)}
+.big .bt{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.big .bt .e{font-size:44px;line-height:1}
+.big h3{font-size:clamp(28px,4vw,44px);flex:1 1 240px}
+.big .meta{color:var(--mute);margin:0 0 20px}
+.chart{display:grid;gap:12px}
+.crow{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) 92px;gap:14px;align-items:center}
+.crow .who{font-weight:600;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow .trk{height:38px;background:#0f1540;border-radius:10px;overflow:hidden}
+.crow .bar2{height:100%;width:0;border-radius:10px;background:linear-gradient(90deg,#3b46a8,#6a74d8);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.crow.lead .bar2{background:linear-gradient(90deg,var(--gold2),var(--gold))}
+.crow.lead .who::before{content:"👑 "}
+.crow .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.crow .num b{font:28px/1 Anton,sans-serif;display:block}
+.crow .num span{color:var(--mute);font-size:13px}
+.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;margin-top:18px}
+.mc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;color:var(--ink);cursor:pointer}
+.mc.sel{border-color:var(--gold)}
+.mc h4{margin:0 0 8px;font-size:15px}
+.mc ol{margin:0;padding-left:20px;font-size:14px;color:var(--mute)}
+.mc ol b{color:var(--ink)}
+#res:fullscreen{background:var(--bg);overflow:auto;padding:4vw}
+#res:fullscreen .mini,#res:fullscreen .rctl select{display:none}
+#res:fullscreen .crow{grid-template-columns:minmax(0,320px) minmax(0,1fr) 120px}
+#res:fullscreen .crow .who{font-size:28px}
+#res:fullscreen .crow .trk{height:56px}
+@media(max-width:560px){.crow{grid-template-columns:minmax(0,1fr) 70px}.crow .trk{grid-column:1/-1;grid-row:2;height:26px}.crow .num b{font-size:22px}}
+
+
+.board{background:var(--bg2);border-top:1px solid var(--line)}
+.board h2{font-size:clamp(30px,4.5vw,42px)}
+.sub{color:var(--mute);margin:6px 0 24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px}
+.cat{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+.cat.open{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,200,61,.18)}
+.cat header{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.cat .e{font-size:34px;line-height:1}
+.cat h3{font-size:24px}
+.cat p.d{margin:2px 0 0;color:var(--mute);font-size:14px}
+.chip{margin-left:auto;flex:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.chip.open{background:var(--red);color:#fff}.chip.closed{background:rgba(46,220,200,.16);color:var(--teal)}.chip.soon{background:rgba(170,177,218,.14);color:var(--mute)}
+.hide{color:var(--mute);font-size:14px;padding:14px;border:1px dashed var(--line);border-radius:12px;margin:0}
+.win{color:var(--gold);font-weight:700;margin:0 0 10px}
+
+
+.host{border-top:1px solid var(--line)}
+.host h2{font-size:clamp(28px,4vw,38px)}
+.hrow{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+.htop{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.htop h3{font-size:22px;flex:1 1 200px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.nlist{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.ntag{display:inline-flex;align-items:center;gap:6px;background:#0f1540;border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 14px;font-size:14px}
+.ntag button{width:30px;height:30px;border-radius:50%;border:0;background:transparent;color:var(--mute);font-size:18px}
+.ntag button:hover{color:var(--red)}
+.addf{display:flex;gap:8px;flex-wrap:wrap}
+.addf input{flex:1 1 180px;min-height:46px;font-size:16px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:#0f1540;color:var(--ink)}
+.newcat{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px}
+.newcat input{min-height:46px;font-size:16px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:#0f1540;color:var(--ink)}
+.newcat .full{grid-column:1/-1}
+.note{color:var(--mute);font-size:14px}
+.merge{margin-top:12px;font-size:14px}
+.merge summary{cursor:pointer;color:var(--gold);font-weight:600;min-height:32px}
+.mrow{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.mrow small{color:var(--mute);margin-left:6px}
+.mrow select{min-height:40px;font-size:15px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:#0f1540;color:var(--ink)}
+
+
+footer{padding:28px max(5vw,16px) 40px;text-align:center;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);font-weight:600;padding:12px 20px;border-radius:14px;box-shadow:0 10px 30px #0008;transition:transform .3s;max-width:calc(100vw - 32px);z-index:9}
+.toast.on{transform:translate(-50%,0)}
+
+
+.gate h2{font-size:clamp(30px,5vw,44px);margin:12px 0 8px}
+.gate .bad{color:var(--red);font-weight:600;margin:0 0 12px}
+.gate a,.who a{color:var(--teal)}
+#codeIn{text-transform:uppercase;letter-spacing:.12em;font-weight:700}
+.who{text-align:center;color:var(--mute);font-size:14px;margin:0;padding:14px}
+.codegrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;max-height:220px;overflow:auto}
+.cc{font:600 14px/1 ui-monospace,monospace;background:#0f1540;border:1px solid var(--line);border-radius:8px;padding:7px 9px;letter-spacing:.06em}
+.cc.used{opacity:.4;text-decoration:line-through}
+.acts .btn{min-height:44px}
+#print{display:none}
+@media print{
+  body{background:#fff!important;color:#000}
+  body>*:not(#print){display:none!important}
+  #print{display:block}
+  .slips{display:grid;grid-template-columns:repeat(2,1fr);gap:0}
+  .slip{display:flex;gap:14px;align-items:center;border:1px dashed #999;padding:12px 14px;break-inside:avoid;height:46mm}
+  .slip .qr{width:32mm;height:32mm;flex:none}.slip .qr svg{width:100%;height:100%}
+  .slip p{margin:0}.s1{font:700 13px Poppins,sans-serif}.s2{font-size:11px;color:#555;margin-top:6px!important}
+  .s3{font:400 30px/1.1 Anton,Impact,sans-serif;letter-spacing:.08em}.s4{font-size:9px;color:#555}
+  @page{margin:10mm}
+}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <svg viewBox="0 0 220 210" aria-hidden="true">
+    <defs>
+      <radialGradient id="spot" cx="50%" cy="40%" r="55%"><stop offset="0" stop-color="#fff6d0" stop-opacity=".35"/><stop offset="1" stop-color="#fff6d0" stop-opacity="0"/></radialGradient>
+      <linearGradient id="gold" x1="0" x2="1"><stop offset="0" stop-color="#b8740a"/><stop offset=".35" stop-color="#ffd76a"/><stop offset=".55" stop-color="#ffc83d"/><stop offset="1" stop-color="#a86406"/></linearGradient>
+    </defs>
+    <ellipse cx="110" cy="90" rx="110" ry="95" fill="url(#spot)"/>
+    <path d="M62 40c-30 0-34 44 6 56M158 40c30 0 34 44-6 56" fill="none" stroke="url(#gold)" stroke-width="10" stroke-linecap="round"/>
+    <path d="M60 28h100v30c0 36-22 62-50 62S60 94 60 58z" fill="url(#gold)"/>
+    <path d="M70 34h18v26c0 22 8 40 22 50-22-2-40-24-40-50z" fill="#fff3c4" opacity=".45"/>
+    <rect x="100" y="118" width="20" height="26" fill="url(#gold)"/>
+    <path d="M78 144h64l8 22H70z" fill="url(#gold)"/>
+    <rect x="62" y="166" width="96" height="18" rx="3" fill="#2a2140"/>
+    <rect x="62" y="166" width="96" height="5" rx="2" fill="#4a3d6a"/>
+    <path d="M110 50l7 14 15 2-11 10 3 15-14-7-14 7 3-15-11-10 15-2z" fill="#fff8de"/>
+    <ellipse cx="110" cy="190" rx="70" ry="8" fill="#000" opacity=".35"/>
+  </svg>
+  <h1><span>The 2027 DataFloat</span>Fun Awards</h1>
+  <div class="live off" id="live"><i></i><span id="liveTxt">Connecting…</span></div>
+  <div class="stats"><div><b id="stBallots">–</b>ballots cast</div><div><b id="stVoters">–</b>people voting</div><div><b id="stDone">–</b>categories decided</div></div>
+</header>
+
+<main>
+<section class="band" style="padding-top:20px">
+  <div class="stage" id="stage" aria-live="polite">
+    <div class="wait"><div class="dots"><i></i><i></i><i></i></div><h2>Getting the stage ready…</h2><p>Connecting to the live ballot box.</p></div>
+  </div>
+</section>
+
+<section class="band res" id="res" hidden>
+  <div class="wrap">
+    <div class="rhead"><div><h2>Live results</h2><p class="sub" style="margin:6px 0 0">Only you see this. It updates the moment anyone votes.</p></div>
+      <div class="rctl"><select id="resSel" aria-label="Category to show"></select><button class="btn ghost" data-act="full">Full screen</button></div></div>
+    <div class="big" id="resBig"></div>
+    <div class="mini" id="resMini"></div>
+  </div>
+</section>
+
+<section class="band board" id="boardSec" hidden>
+  <div class="wrap">
+    <h2>Scoreboard</h2>
+    <p class="sub">Every category of the night. Live results show once you've voted in a category, and for everyone when voting closes.</p>
+    <div class="grid" id="board"></div>
+  </div>
+</section>
+
+<section class="band host" id="host" hidden>
+  <div class="wrap">
+    <h2>Host desk</h2>
+    <p class="sub">Only you see this. Open one award at a time — every phone switches to it and people type a name. Merge names spelled differently before you close.</p>
+    <div id="hostList"></div>
+    <div class="hrow">
+      <h3 style="font-size:22px;margin-bottom:12px">Add a category</h3>
+      <div class="newcat">
+        <input id="ncEmoji" placeholder="Emoji" maxlength="4" aria-label="Category emoji">
+        <input id="ncTitle" placeholder="Category name" maxlength="60" aria-label="Category name">
+        <input id="ncDesc" class="full" placeholder="One funny line about it" maxlength="120" aria-label="Category description">
+        <div class="full"><button class="btn" data-act="addcat">Add category</button></div>
+      </div>
+    </div>
+    <div class="hrow">
+      <h3 style="font-size:22px;margin-bottom:6px">Voting codes</h3>
+      <p class="note" id="codeInfo" style="margin:0 0 12px"></p>
+      <div class="addf"><input id="codeCount" type="number" min="1" max="300" value="50" aria-label="How many codes" style="max-width:130px"><button class="btn" data-act="makecodes">Make codes</button></div>
+      <div class="acts" style="margin-top:12px"><button class="btn teal" data-act="printnew">Print unused slips</button><button class="btn ghost" data-act="printall">Print all slips</button><button class="btn ghost" data-act="copycodes">Copy unused codes</button></div>
+      <p class="note" style="margin-top:10px">Each slip has a QR code. Scanning it opens this page with the code filled in. Give one code per person; greyed-out codes have already voted.</p>
+      <div class="codegrid" id="codeGrid"></div>
+    </div>
+    <div class="hrow">
+      <h3 style="font-size:22px;margin-bottom:6px">Before the event</h3>
+      <p class="note" style="margin:0 0 12px">Testing done? Clear the test votes so the night starts at zero. Codes stay valid.</p>
+      <button class="btn red" data-act="clearvotes">Clear all votes</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<p class="who" id="who"></p>
+<footer>One code per person, one vote per award. You can change your vote until the host closes that award. Results show names and totals, never who voted for whom.</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<div id="print"></div>
+<script>
+{
+const SB_URL = "https://dgiynxnyuaguwffhraha.supabase.co";
+const SB_KEY = "sb_publishable_nDj5aZfU_zc8d10aeDtfdg_msjwjLZt";
+const SITE = location.origin + location.pathname;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MAXLEN = 40;
+const store = {get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k, v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }};
+
+async function rpc(fn, args){
+  let r;
+  try {
+    r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {method: "POST", headers: {apikey: SB_KEY, "Content-Type": "application/json"}, body: JSON.stringify(args)});
+  } catch { throw new Error("No connection. Check your internet."); }
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(j?.message || "Something went wrong. Try again.");
+  return j;
+}
+
+/* ---------- state ---------- */
+const normCode = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const fmtCode = c => c.slice(0, 3) + "-" + c.slice(3);
+let code = normCode(store.get("dfa.code")), hostKey = store.get("dfa.host") || "";
+let isHost = false, wantHost = false;
+{
+  const h = location.hash.slice(1);
+  const m = h.match(/^c=([A-Za-z0-9-]+)$/);
+  if (m) { code = normCode(m[1]); store.set("dfa.code", code); history.replaceState(null, "", location.pathname); }
+  if (h === "host") wantHost = true;
+}
+let cfg = null, my = {}, results = [], voters = 0, ballots = 0, codesTotal = 0, codeValid = null, loaded = false, netErr = false;
+let pending = null, busy = false, editing = null, resCat = "", codeList = null;
+const widths = {};
+
+const cats = () => Array.isArray(cfg?.categories) ? cfg.categories : [];
+const status = id => cfg?.active === id ? "open" : (cfg?.closed?.[id] ? "closed" : "soon");
+const myVote = cid => typeof my[cid] === "string" ? my[cid] : undefined;
+
+/* "Rahul K.", "rahul  k" and "Rahul k" count as the same person */
+const norm = s => String(s || "").normalize("NFKC").toLowerCase().replace(/[.\-_'"`,]/g, " ").replace(/\s+/g, " ").trim();
+const aliasOf = (cid, key) => { const a = cfg?.aliases?.[cid] || {}; let k = key, n = 0; while (a[k] && n++ < 10) k = a[k]; return k; };
+function groups(cid){
+  const g = {};
+  for (const r of results) {
+    if (r.c !== cid) continue;
+    const k = norm(r.n); if (!k) continue;
+    (g[k] = g[k] || {key: k, c: 0, forms: {}}).c += r.k;
+    g[k].forms[r.n] = (g[k].forms[r.n] || 0) + r.k;
+  }
+  return g;
+}
+const bestForm = forms => Object.entries(forms).sort((a, b) => b[1] - a[1])[0][0];
+function tally(cat){
+  const out = {}; let total = 0;
+  for (const x of Object.values(groups(cat.id))) {
+    const k = aliasOf(cat.id, x.key);
+    const o = out[k] = out[k] || {id: k, c: 0, forms: {}};
+    o.c += x.c; total += x.c;
+    for (const [f, n] of Object.entries(x.forms)) o.forms[f] = (o.forms[f] || 0) + n + (x.key === k ? 0.5 : 0);
+  }
+  const rows = Object.values(out).map(o => ({id: o.id, c: o.c, name: bestForm(o.forms)})).sort((a, b) => b.c - a.c || a.name.localeCompare(b.name));
+  return {rows, total};
+}
+
+function bars(cat){
+  const {rows, total} = tally(cat);
+  const mv = myVote(cat.id), mine = mv ? aliasOf(cat.id, norm(mv)) : null;
+  if (!rows.length) return `<p class="empty">No votes yet.</p>`;
+  const top = rows[0].c;
+  return `<div class="bars">${rows.map(r => {
+    const p = total ? Math.round(r.c / total * 100) : 0, k = cat.id + "/" + r.id;
+    return `<div class="bar${r.c === top ? " lead" : ""}${r.id === mine ? " mine" : ""}"><div class="fill" data-k="${esc(k)}" data-w="${p}" style="width:${widths[k] ?? 0}%"></div><span class="nm">${esc(r.name)}${r.id === mine ? "<em>your vote</em>" : ""}</span><span class="ct">${r.c} · ${p}%</span></div>`;
+  }).join("")}</div><p class="tot">${total} vote${total === 1 ? "" : "s"} so far</p>`;
+}
+function wait(title, text){ return `<div class="wait"><div class="dots"><i></i><i></i><i></i></div><h2>${title}</h2><p>${text}</p></div>`; }
+
+/* ---------- stage ---------- */
+function renderStage(){
+  const el = $("#stage");
+  if (wantHost && !isHost) {
+    el.innerHTML = `<form class="gate" id="hostForm"><span class="kicker">Host</span><h2>Host sign in</h2><p class="desc">Enter the host key to run the night.</p>
+      <div class="wrow"><input id="hostIn" type="password" autocomplete="current-password" placeholder="Host key" required><button class="btn" type="submit">Open host desk</button></div>
+      <p class="hint"><a href="#" data-act="voter">I'm a voter</a></p></form>`;
+    return;
+  }
+  if (!isHost && (!code || codeValid === false)) {
+    el.innerHTML = `<form class="gate" id="codeForm"><span class="kicker">Welcome</span><h2>Enter your voting code</h2>
+      <p class="desc">You'll find it on your slip or in your message. One code, one vote per award.</p>
+      ${codeValid === false && code ? `<p class="bad">That code didn't work. Check it and try again.</p>` : ""}
+      <div class="wrow"><input id="codeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABC-123" value="${esc(code ? fmtCode(code) : "")}" required><button class="btn" type="submit">Start voting</button></div></form>`;
+    return;
+  }
+  if (!loaded) { el.innerHTML = wait("Getting the stage ready…", netErr ? "Can't reach the ballot box. Check your connection." : "Connecting to the live ballot box."); return; }
+  const cat = cats().find(c => c.id === cfg?.active);
+  if (!cat) { el.innerHTML = wait("Waiting for the host…", isHost ? "Open a category in the Host desk below. Every phone switches to it instantly." : "The next award opens right here. Keep this page open — it switches by itself."); return; }
+  const mine = myVote(cat.id);
+  let body;
+  if (isHost) {
+    const t = tally(cat);
+    body = `<p class="empty">You're the host. Voters see a name box here. ${t.total} vote${t.total === 1 ? "" : "s"} so far.</p>`;
+  } else if (mine && editing !== cat.id && !(pending && pending.cat === cat.id)) {
+    body = `<div class="locked">✓ You voted for ${esc(mine)}. <button class="btn ghost sm" data-act="edit">Change my vote</button></div>${bars(cat)}`;
+  } else if (pending && pending.cat === cat.id) {
+    body = `<div class="confirm"><p>Vote for <b>${esc(pending.name)}</b> in ${esc(cat.title)}? You can change it until the host closes voting.</p><button class="btn" data-act="confirm" ${busy ? "disabled" : ""}>${busy ? "Saving…" : "Confirm vote"}</button><button class="btn ghost" data-act="cancel">Change</button></div>`;
+  } else {
+    body = `<form class="write" id="voteForm" data-cat="${esc(cat.id)}"><label for="vote-${esc(cat.id)}">Who deserves it? Type their name.</label>
+      <div class="wrow"><input id="vote-${esc(cat.id)}" name="name" maxlength="${MAXLEN}" autocomplete="off" placeholder="Colleague's name" value="${esc(mine || "")}" required><button class="btn" type="submit">${mine ? "Update vote" : "Vote"}</button>${mine ? `<button class="btn ghost" type="button" data-act="stopedit">Keep my vote</button>` : ""}</div>
+      <p class="hint">Use the name everyone knows them by, so votes for the same person add up.</p></form>`;
+  }
+  el.innerHTML = `<span class="kicker">Now voting</span><div class="cathead" style="margin-top:14px"><div class="emoji">${esc(cat.emoji)}</div><h2>${esc(cat.title)}</h2></div><p class="desc">${esc(cat.desc)}</p>${body}`;
+}
+
+/* ---------- scoreboard ---------- */
+function renderBoard(){
+  $("#boardSec").hidden = !loaded || (!code && !isHost);
+  $("#board").innerHTML = cats().map(c => {
+    const st = status(c.id), show = st === "closed" || isHost || !!myVote(c.id);
+    const lbl = {open: "Voting now", closed: "Decided", soon: "Coming up"}[st];
+    let inner;
+    if (show) {
+      const t = tally(c);
+      const win = st === "closed" && t.total ? `<p class="win">🏆 Winner: ${esc(t.rows.filter(r => r.c === t.rows[0].c).map(r => r.name).join(" & "))}</p>` : "";
+      inner = win + bars(c);
+    } else inner = `<p class="hide">${st === "open" ? "Vote on stage above to unlock live results." : "Voting hasn't opened yet."}</p>`;
+    return `<article class="cat ${st}"><header><div class="e">${esc(c.emoji)}</div><div><h3>${esc(c.title)}</h3><p class="d">${esc(c.desc)}</p></div><span class="chip ${st}">${lbl}</span></header>${inner}</article>`;
+  }).join("");
+}
+
+/* ---------- host: live results ---------- */
+function renderResults(){
+  $("#res").hidden = !isHost;
+  if (!isHost) return;
+  const list = cats();
+  const follow = cfg?.active || [...list].reverse().find(c => status(c.id) === "closed")?.id || list[0]?.id;
+  const cid = resCat && list.some(c => c.id === resCat) ? resCat : follow;
+  $("#resSel").innerHTML = `<option value="">Follow the open category</option>` + list.map(c => `<option value="${esc(c.id)}" ${c.id === resCat ? "selected" : ""}>${esc(c.emoji)} ${esc(c.title)}</option>`).join("");
+  const cat = list.find(c => c.id === cid);
+  if (!cat) { $("#resBig").innerHTML = `<p class="empty">No categories yet.</p>`; $("#resMini").innerHTML = ""; return; }
+  const {rows, total} = tally(cat), st = status(cat.id), top = rows[0]?.c || 0, max = Math.max(top, 1);
+  $("#resBig").innerHTML = `<div class="bt"><div class="e">${esc(cat.emoji)}</div><h3>${esc(cat.title)}</h3><span class="chip ${st}">${{open:"Voting now",closed:"Decided",soon:"Coming up"}[st]}</span></div>
+    <p class="meta">${total} vote${total === 1 ? "" : "s"}${codesTotal ? ` · ${Math.round(total / codesTotal * 100)}% of ${codesTotal} codes` : ""}${rows.length ? ` · ${rows.length} name${rows.length === 1 ? "" : "s"}` : ""}</p>
+    ${rows.length ? `<div class="chart">${rows.slice(0, 12).map(r => {
+      const k = "big/" + cat.id + "/" + r.id, w = Math.round(r.c / max * 100), p = total ? Math.round(r.c / total * 100) : 0;
+      return `<div class="crow${r.c === top ? " lead" : ""}"><span class="who">${esc(r.name)}</span><div class="trk"><div class="bar2" data-k="${esc(k)}" data-w="${w}" style="width:${widths[k] ?? 0}%"></div></div><div class="num"><b>${r.c}</b><span>${p}%</span></div></div>`;
+    }).join("")}</div>${rows.length > 12 ? `<p class="meta" style="margin:12px 0 0">+ ${rows.length - 12} more names with fewer votes</p>` : ""}`
+    : `<p class="empty">${st === "soon" ? "Voting hasn't opened for this category yet." : "Waiting for the first vote…"}</p>`}`;
+  $("#resMini").innerHTML = list.map(c => {
+    const t = tally(c);
+    return `<button class="mc${c.id === cid ? " sel" : ""}" data-act="pickres" data-c="${esc(c.id)}"><h4>${esc(c.emoji)} ${esc(c.title)} · ${t.total}</h4>${t.rows.length ? `<ol>${t.rows.slice(0, 3).map(r => `<li><b>${esc(r.name)}</b> · ${r.c}</li>`).join("")}</ol>` : `<ol style="list-style:none;padding:0"><li>No votes yet</li></ol>`}</button>`;
+  }).join("");
+}
+
+/* ---------- host desk ---------- */
+function renderHost(){
+  $("#host").hidden = !isHost;
+  if (!isHost) return;
+  $("#hostList").innerHTML = cats().map(c => {
+    const st = status(c.id), t = tally(c), g = Object.values(groups(c.id)).sort((a, b) => b.c - a.c);
+    const btns = st === "open"
+      ? `<button class="btn red" data-act="close" data-c="${esc(c.id)}">Close voting</button>`
+      : `<button class="btn ${st === "closed" ? "ghost" : "teal"}" data-act="open" data-c="${esc(c.id)}">${st === "closed" ? "Reopen" : "Open voting"}</button>`;
+    const del = t.total ? "" : `<button class="btn ghost" data-act="delcat" data-c="${esc(c.id)}">Remove</button>`;
+    const reset = st === "closed" && !t.total ? `<button class="btn ghost" data-act="reset" data-c="${esc(c.id)}">Reset</button>` : "";
+    const merge = g.length > 1 ? `<details class="merge" data-cat="${esc(c.id)}"><summary>Same person spelled differently? Merge names (${g.length} spellings)</summary>
+      ${g.map(x => {
+        const to = aliasOf(c.id, x.key), opts = g.filter(y => y.key !== x.key);
+        return `<div class="mrow"><span>${esc(bestForm(x.forms))} <small>${x.c}</small></span><select data-merge="${esc(c.id)}" data-k="${esc(x.key)}" aria-label="Merge ${esc(bestForm(x.forms))} into"><option value="">Keep separate</option>${opts.map(y => `<option value="${esc(y.key)}" ${to === y.key && to !== x.key ? "selected" : ""}>Same as ${esc(bestForm(y.forms))}</option>`).join("")}</select></div>`;
+      }).join("")}</details>` : "";
+    return `<div class="hrow"><div class="htop"><h3>${esc(c.emoji)} ${esc(c.title)}</h3><span class="chip ${st}">${{open:"Voting now",closed:"Decided",soon:"Coming up"}[st]} · ${t.total} votes</span><div class="acts">${btns}${reset}${del}</div></div>${merge}</div>`;
+  }).join("");
+  const used = codeList ? codeList.filter(x => x.used).length : 0;
+  $("#codeInfo").textContent = codeList ? `${codeList.length} code${codeList.length === 1 ? "" : "s"} made · ${used} used so far` : `${codesTotal} codes made`;
+  $("#codeGrid").innerHTML = codeList && codeList.length ? codeList.map(x => `<span class="cc${x.used ? " used" : ""}">${fmtCode(x.code)}</span>`).join("") : "";
+}
+
+function renderTop(){
+  const on = loaded && cfg?.active;
+  $("#live").classList.toggle("off", !on);
+  $("#liveTxt").textContent = !loaded ? "Connecting…" : on ? "Live — voting is open" : "Live — between awards";
+  $("#stBallots").textContent = loaded ? ballots : "–";
+  $("#stVoters").textContent = loaded ? voters : "–";
+  $("#stDone").textContent = loaded ? `${cats().filter(c => status(c.id) === "closed").length}/${cats().length}` : "–";
+  $("#who").innerHTML = isHost ? `Host mode · <a href="#" data-act="hostout">sign out</a>` : code && codeValid ? `Voting as ${fmtCode(code)} · <a href="#" data-act="codeout">use another code</a>` : "";
+}
+
+/* live updates re-render; keep whatever someone is typing */
+function render(){
+  const keep = {}, focus = document.activeElement?.id;
+  document.querySelectorAll("input[id]").forEach(i => { keep[i.id] = [i.value, i.selectionStart]; });
+  const openMerge = new Set([...document.querySelectorAll("details.merge[open]")].map(d => d.dataset.cat));
+  renderTop(); renderStage(); renderResults(); renderBoard(); renderHost();
+  for (const [id, [v]] of Object.entries(keep)) { const i = document.getElementById(id); if (i && !i.value && i.type !== "password") i.value = v; }
+  document.querySelectorAll("details.merge").forEach(d => { if (openMerge.has(d.dataset.cat)) d.open = true; });
+  if (focus) { const f = document.getElementById(focus); if (f) { f.focus(); const p = keep[focus]?.[1]; if (p != null && f.setSelectionRange && f.type !== "number") try { f.setSelectionRange(p, p); } catch {} } }
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.querySelectorAll(".fill, .bar2").forEach(f => { f.style.width = f.dataset.w + "%"; widths[f.dataset.k] = +f.dataset.w; });
+  }));
+}
+
+let tt;
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2800); }
+
+/* ---------- data ---------- */
+let inflight = false;
+async function refresh(){
+  if (inflight) return;
+  inflight = true;
+  try {
+    if (isHost) {
+      const s = await rpc("awards_admin_state", {p_token: hostKey});
+      cfg = s.config; results = s.results || []; voters = s.voters; ballots = s.ballots; codesTotal = s.codes; my = {};
+    } else if (code) {
+      const s = await rpc("awards_state", {p_code: code});
+      cfg = s.config; results = s.results || []; voters = s.voters; ballots = s.ballots; my = s.my || {}; codeValid = s.valid;
+      if (!s.valid) store.set("dfa.code", null);
+    } else { inflight = false; render(); return; }
+    loaded = true; netErr = false;
+    if (pending && cfg?.active !== pending.cat) pending = null;
+    if (editing && cfg?.active !== editing) editing = null;
+  } catch (e) {
+    netErr = true;
+    if (isHost && /host key/i.test(e.message)) { isHost = false; hostKey = ""; store.set("dfa.host", null); wantHost = true; toast(e.message); }
+  }
+  inflight = false;
+  render();
+}
+async function loadCodes(){ try { codeList = await rpc("awards_admin_codes", {p_token: hostKey}); } catch (e) { toast(e.message); } render(); }
+
+async function saveCfg(fn){
+  if (!isHost || !cfg) return;
+  const next = JSON.parse(JSON.stringify(cfg));
+  next.closed = next.closed || {}; next.aliases = next.aliases || {};
+  if (fn(next) === false) return;
+  cfg = next; render();
+  try { await rpc("awards_admin_save", {p_token: hostKey, p_config: next}); } catch (e) { toast("Couldn't save: " + e.message); }
+  refresh();
+}
+
+async function castVote(){
+  if (busy || !pending) return;
+  const {cat, name} = pending;
+  busy = true; render();
+  try {
+    const changed = !!myVote(cat);
+    await rpc("awards_vote", {p_code: code, p_category: cat, p_name: name});
+    my[cat] = name; pending = null; editing = null;
+    toast(changed ? "Vote updated ✓" : "Vote saved! 🎉");
+  } catch (e) { toast(e.message); pending = null; }
+  busy = false;
+  await refresh();
+}
+
+/* ---------- print slips ---------- */
+function qrSvg(text){
+  if (typeof qrcode !== "function") return "";
+  const q = qrcode(0, "M"); q.addData(text); q.make();
+  return q.createSvgTag({cellSize: 3, margin: 0, scalable: true});
+}
+function printSlips(onlyUnused){
+  const list = (codeList || []).filter(x => !onlyUnused || !x.used);
+  if (!list.length) { toast("Make some codes first"); return; }
+  $("#print").innerHTML = `<div class="slips">${list.map(x => `<div class="slip"><div class="qr">${qrSvg(SITE + "#c=" + x.code)}</div><div><p class="s1">DataFloat Fun Awards 2027</p><p class="s2">Your voting code</p><p class="s3">${fmtCode(x.code)}</p><p class="s4">Scan, or open ${esc(SITE.replace(/^https?:\/\//, ""))}</p></div></div>`).join("")}</div>`;
+  setTimeout(() => window.print(), 300);
+}
+async function copyCodes(){
+  const list = (codeList || []).filter(x => !x.used);
+  const text = list.map(x => `${fmtCode(x.code)}  ${SITE}#c=${x.code}`).join("\n");
+  try { await navigator.clipboard.writeText(text); toast(`Copied ${list.length} unused codes with links`); } catch { toast("Couldn't copy here"); }
+}
+
+/* ---------- events ---------- */
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "c";
+document.addEventListener("submit", async e => {
+  const f = e.target;
+  if (f.id === "codeForm") {
+    e.preventDefault();
+    const c = normCode($("#codeIn").value);
+    if (c.length !== 6) { toast("Codes have 6 letters or numbers"); return; }
+    code = c; codeValid = null; loaded = false; store.set("dfa.code", c); render();
+    await refresh();
+    if (codeValid) { store.set("dfa.code", c); toast("You're in! 🎉"); }
+    return;
+  }
+  if (f.id === "hostForm") {
+    e.preventDefault();
+    const k = $("#hostIn").value.trim();
+    try { await rpc("awards_admin_state", {p_token: k}); hostKey = k; isHost = true; wantHost = false; store.set("dfa.host", k); toast("Host desk open"); loadCodes(); refresh(); }
+    catch (err) { toast(err.message); }
+    return;
+  }
+  if (f.id === "voteForm") {
+    e.preventDefault();
+    const name = f.name.value.trim().replace(/\s+/g, " ").slice(0, MAXLEN);
+    if (norm(name).length < 2) { toast("Type a name first"); f.name.focus(); return; }
+    const cur = myVote(f.dataset.cat);
+    if (cur && norm(cur) === norm(name)) { editing = null; renderStage(); toast("That's already your vote"); return; }
+    pending = {cat: f.dataset.cat, name};
+    renderStage();
+  }
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "resSel") { resCat = e.target.value; render(); return; }
+  const s = e.target.closest("[data-merge]"); if (!s) return;
+  const c = s.dataset.merge, k = s.dataset.k, to = s.value;
+  saveCfg(x => {
+    x.aliases[c] = x.aliases[c] || {};
+    if (!to) delete x.aliases[c][k];
+    else { if (aliasOf(c, to) === k) delete x.aliases[c][to]; x.aliases[c][k] = to; }
+  });
+});
+let clearArmed = 0;
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, c = b.dataset.c;
+  if (b.tagName === "A") e.preventDefault();
+  if (a === "cancel") { const n = pending?.name; pending = null; renderStage(); const i = document.querySelector("#voteForm input"); if (i && n) { i.value = n; i.focus(); } }
+  else if (a === "confirm") castVote();
+  else if (a === "edit") { editing = cfg?.active || null; renderStage(); const i = document.querySelector("#voteForm input"); if (i) { i.focus(); i.select(); } }
+  else if (a === "stopedit") { editing = null; pending = null; renderStage(); }
+  else if (a === "codeout") { code = ""; codeValid = null; my = {}; store.set("dfa.code", null); render(); }
+  else if (a === "hostout") { isHost = false; hostKey = ""; store.set("dfa.host", null); codeList = null; history.replaceState(null, "", location.pathname); render(); refresh(); }
+  else if (a === "voter") { wantHost = false; history.replaceState(null, "", location.pathname); render(); }
+  else if (a === "pickres") { resCat = c; render(); }
+  else if (a === "full") { const r = $("#res"); if (document.fullscreenElement) document.exitFullscreen?.(); else r.requestFullscreen?.().catch(() => toast("Full screen isn't available here")); }
+  else if (a === "open") saveCfg(x => { if (x.active && x.active !== c) x.closed[x.active] = true; x.active = c; delete x.closed[c]; });
+  else if (a === "close") saveCfg(x => { if (x.active === c) x.active = null; x.closed[c] = true; });
+  else if (a === "reset") saveCfg(x => { delete x.closed[c]; });
+  else if (a === "delcat") saveCfg(x => { x.categories = x.categories.filter(y => y.id !== c); if (x.active === c) x.active = null; delete x.closed[c]; });
+  else if (a === "addcat") {
+    const t = $("#ncTitle").value.trim(); if (!t) { $("#ncTitle").focus(); return; }
+    const em = $("#ncEmoji").value.trim() || "🏆", d = $("#ncDesc").value.trim();
+    $("#ncTitle").value = $("#ncEmoji").value = $("#ncDesc").value = "";
+    saveCfg(x => { let id = slug(t); while (x.categories.some(y => y.id === id)) id += "x"; x.categories.push({id, emoji: em, title: t, desc: d}); });
+  }
+  else if (a === "makecodes") {
+    const n = Math.round(+$("#codeCount").value);
+    if (!(n >= 1 && n <= 300)) { toast("Choose 1 to 300 codes"); return; }
+    b.disabled = true;
+    try { const made = await rpc("awards_admin_new_codes", {p_token: hostKey, p_count: n}); toast(`Made ${made.length} new codes`); await loadCodes(); refresh(); }
+    catch (err) { toast(err.message); }
+    b.disabled = false;
+  }
+  else if (a === "printall") printSlips(false);
+  else if (a === "printnew") printSlips(true);
+  else if (a === "copycodes") copyCodes();
+  else if (a === "clearvotes") {
+    if (Date.now() - clearArmed > 4000) { clearArmed = Date.now(); b.textContent = "Tap again to delete every vote"; setTimeout(() => { b.textContent = "Clear all votes"; }, 4000); return; }
+    clearArmed = 0;
+    try { await rpc("awards_admin_clear_votes", {p_token: hostKey}); toast("All votes cleared"); refresh(); loadCodes(); } catch (err) { toast(err.message); }
+  }
+});
+
+/* ---------- start ---------- */
+(async () => {
+  if (hostKey) {
+    try { await rpc("awards_admin_state", {p_token: hostKey}); isHost = true; wantHost = false; loadCodes(); }
+    catch { hostKey = ""; store.set("dfa.host", null); }
+  }
+  render();
+  await refresh();
+  setInterval(() => { if (!document.hidden) refresh(); }, 2500);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+})();
+}
+</script>
+
+</body>
+</html>
